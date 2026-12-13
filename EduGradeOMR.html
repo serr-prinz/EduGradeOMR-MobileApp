@@ -238,6 +238,7 @@
               <input
                 id="gateLoginUsername"
                 type="text"
+                autocomplete="username"
                 placeholder="Enter your username"
                 class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
@@ -246,17 +247,38 @@
               <label for="gateLoginPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Password
               </label>
-              <input
-                id="gateLoginPassword"
-                type="password"
-                placeholder="Enter your password"
-                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
+              <div class="relative">
+                <input
+                  id="gateLoginPassword"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  id="toggleLoginPasswordBtn"
+                  type="button"
+                  aria-label="Show password"
+                  title="Show or hide password"
+                  class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 focus:outline-none"
+                >
+                  <!-- Eye Open Icon (shown when password is hidden) -->
+                  <svg id="loginEyeOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <!-- Eye Off Icon (shown when password is visible) -->
+                  <svg id="loginEyeClosedIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 
           <div class="pt-2 flex items-center justify-end">
             <button
+              id="gateSignInSubmitBtn"
               type="submit"
               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
             >
@@ -1464,115 +1486,89 @@
     /**
      * AUTH GATE & SHELL VISIBILITY
      */
-    function syncGateAndShellVisibility() {
-      const gateEl = document.getElementById('authGateScreen');
-      const shellEl = document.getElementById('mainAppShell');
-
-      // Validate that authenticated session still matches a registered account with profile assignments
-      const validTeacher =
-        state.authenticated && state.currentTeacher
-          ? state.teachers.find((t) => t.username.toLowerCase() === state.currentTeacher.username.toLowerCase())
-          : null;
-
-      const hasAssignments =
-        Array.isArray(validTeacher?.sectionIds) &&
-        validTeacher.sectionIds.some((sid) => state.sections.some((sec) => sec.id === sid));
-
-      if (validTeacher && hasAssignments) {
-        state.authenticated = true;
-        state.currentTeacher = { username: validTeacher.username };
-        gateEl.classList.add('hidden');
-        shellEl.classList.remove('hidden');
-        switchView(state.activeView || 'dashboard');
-      } else {
-        state.authenticated = false;
-        gateEl.classList.remove('hidden');
-        shellEl.classList.add('hidden');
-        buildGateSevenRowGrid();
-        setGateMode('register');
-      }
-    }
-
-    function setGateMode(mode) {
-      hideGateAlert();
-      const regTab = document.getElementById('gateTabRegisterBtn');
-      const loginTab = document.getElementById('gateTabSignInBtn');
-      const step1 = document.getElementById('gateRegisterStep1');
-      const step2 = document.getElementById('gateRegisterStep2');
-      const loginForm = document.getElementById('gateSignInForm');
-      const summaryEl = document.getElementById('gatePendingTeacherSummary');
-
-      if (!regTab || !loginTab || !step1 || !step2 || !loginForm) return;
-
-      if (mode === 'register') {
-        regTab.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs transition-all';
-        loginTab.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
-        loginForm.classList.add('hidden');
-
-        if (state.pendingRegistration) {
-          step1.classList.add('hidden');
-          step2.classList.remove('hidden');
-          if (summaryEl) summaryEl.textContent = `Account: ${state.pendingRegistration.username}`;
-        } else {
-          step1.classList.remove('hidden');
-          step2.classList.add('hidden');
-        }
-      } else {
-        loginTab.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs transition-all';
-        regTab.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
-        step1.classList.add('hidden');
-        step2.classList.add('hidden');
-        loginForm.classList.remove('hidden');
-      }
-    }
-
     function buildGateSevenRowGrid() {
       const tbody = document.getElementById('gateSevenRowGridBody');
       if (!tbody) return;
       tbody.innerHTML = Array.from({ length: 7 }, (_, idx) => `
         <tr>
-          <td class="py-2 px-3 text-center font-semibold text-xs text-slate-400 border-r border-slate-200 dark:border-slate-800">${idx + 1}</td>
+          <td class="py-1.5 px-3 text-center text-xs text-slate-400 border-r border-slate-200 dark:border-slate-800">${idx + 1}</td>
           <td class="p-1 border-r border-slate-200 dark:border-slate-800">
             <input
               type="text"
               data-gate-grade="${idx}"
-              placeholder="e.g. Grade 8"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/60 dark:focus:bg-slate-800 focus:outline-none text-xs sm:text-sm"
+              placeholder="e.g. Grade 10"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/50 dark:focus:bg-slate-800 focus:outline-none text-xs"
             />
           </td>
           <td class="p-1">
             <input
               type="text"
               data-gate-section="${idx}"
-              placeholder="e.g. Bonifacio"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/60 dark:focus:bg-slate-800 focus:outline-none text-xs sm:text-sm"
+              placeholder="e.g. Rizal"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/50 dark:focus:bg-slate-800 focus:outline-none text-xs"
             />
           </td>
         </tr>
       `).join('');
     }
 
-    /**
-     * DRAWER & VIEW NAVIGATION
-     */
+    function setGateMode(mode) {
+      hideGateAlert();
+      const regTab = document.getElementById('gateTabRegisterBtn');
+      const signTab = document.getElementById('gateTabSignInBtn');
+      const step1 = document.getElementById('gateRegisterStep1');
+      const step2 = document.getElementById('gateRegisterStep2');
+      const signInForm = document.getElementById('gateSignInForm');
+
+      const activeTabClass =
+        'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs transition-all';
+      const inactiveTabClass =
+        'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+
+      if (mode === 'signin') {
+        if (regTab) regTab.className = inactiveTabClass;
+        if (signTab) signTab.className = activeTabClass;
+        step1?.classList.add('hidden');
+        step2?.classList.add('hidden');
+        signInForm?.classList.remove('hidden');
+      } else {
+        if (regTab) regTab.className = activeTabClass;
+        if (signTab) signTab.className = inactiveTabClass;
+        signInForm?.classList.add('hidden');
+        if (state.pendingRegistration) {
+          step1?.classList.add('hidden');
+          step2?.classList.remove('hidden');
+          const summary = document.getElementById('gatePendingTeacherSummary');
+          if (summary) summary.textContent = `Teacher: ${state.pendingRegistration.username}`;
+        } else {
+          step1?.classList.remove('hidden');
+          step2?.classList.add('hidden');
+        }
+      }
+    }
+
     function openDrawer() {
-      document.getElementById('navDrawer').classList.remove('-translate-x-full');
-      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      drawer?.classList.remove('-translate-x-full');
+      backdrop?.classList.remove('hidden');
     }
 
     function closeDrawer() {
-      document.getElementById('navDrawer').classList.add('-translate-x-full');
-      document.getElementById('drawerBackdrop').classList.add('hidden');
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      drawer?.classList.add('-translate-x-full');
+      backdrop?.classList.add('hidden');
     }
 
     function switchView(viewName) {
-      state.activeView = viewName;
+      state.activeView = viewName || 'dashboard';
       document.querySelectorAll('.workspace-view').forEach((sec) => {
-        sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+        sec.classList.toggle('hidden', sec.id !== `view-${state.activeView}`);
       });
 
       document.querySelectorAll('.nav-item').forEach((btn) => {
-        const isActive = btn.getAttribute('data-nav') === viewName;
+        const isActive = btn.getAttribute('data-nav') === state.activeView;
         btn.className =
           'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ' +
           (isActive
@@ -1583,6 +1579,44 @@
       closeDrawer();
       saveState();
       renderActiveViewContent();
+    }
+
+    function syncGateAndShellVisibility() {
+      const gateEl = document.getElementById('authGateScreen');
+      const shellEl = document.getElementById('mainAppShell');
+
+      // Validate that authenticated session still matches a registered account with profile assignments
+      const validTeacher =
+        state.authenticated && state.currentTeacher
+          ? state.teachers.find((t) => t.username.toLowerCase() === state.currentTeacher.username.toLowerCase())
+          : null;
+
+      if (validTeacher) {
+        // Ensure teacher has at least one accessible section so the workspace opens cleanly
+        let assignedSections = Array.isArray(validTeacher.sectionIds)
+          ? validTeacher.sectionIds.filter((sid) => state.sections.some((sec) => sec.id === sid))
+          : [];
+
+        if (assignedSections.length === 0 && state.sections.length > 0) {
+          assignedSections = state.sections.map((s) => s.id);
+          validTeacher.sectionIds = assignedSections;
+        }
+
+        state.authenticated = true;
+        state.currentTeacher = { username: validTeacher.username };
+        if (!state.activeSectionId && assignedSections.length > 0) {
+          state.activeSectionId = assignedSections[0];
+        }
+        gateEl.classList.add('hidden');
+        shellEl.classList.remove('hidden');
+        switchView(state.activeView || 'dashboard');
+      } else {
+        state.authenticated = false;
+        gateEl.classList.remove('hidden');
+        shellEl.classList.add('hidden');
+        buildGateSevenRowGrid();
+        setGateMode('register');
+      }
     }
 
     /**
@@ -3143,115 +3177,216 @@
       document.getElementById('syncBadgeBtn')?.addEventListener('click', async () => {
         saveState(false);
         await syncStateToCloud(true);
-        showToast('Workspace state synced with Google Sheets database.', 'info');
+        showToast('Workspace database synced.', 'success');
       });
 
-      // Auth Gate Tabs & Forms
-      document.getElementById('gateTabRegisterBtn')?.addEventListener('click', () => setGateMode('register'));
-      document.getElementById('gateTabSignInBtn')?.addEventListener('click', () => setGateMode('signin'));
-
-      document.getElementById('gateRegisterStep1')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const username = (document.getElementById('gateRegUsername')?.value || '').trim();
-        const password = (document.getElementById('gateRegPassword')?.value || '').trim();
-        if (!username || !password) {
-          showGateAlert('Please enter both a teacher username and password.', 'error');
-          return;
-        }
-        if (password.length < 4) {
-          showGateAlert('Password must be at least 4 characters.', 'error');
-          return;
-        }
-        if (state.teachers.some((t) => t.username.toLowerCase() === username.toLowerCase())) {
-          showGateAlert('That username is already registered. Switch to Sign In or choose another username.', 'error');
-          return;
-        }
-        state.pendingRegistration = { username, password };
+      // Auth Gate Mode Tabs
+      document.getElementById('gateTabRegisterBtn')?.addEventListener('click', () => {
         setGateMode('register');
       });
 
+      document.getElementById('gateTabSignInBtn')?.addEventListener('click', () => {
+        setGateMode('signin');
+      });
+
+      // Registration Step 1: Username & Password -> NEXT to 7-Row Grid
+      document.getElementById('gateRegisterStep1')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        hideGateAlert();
+
+        const username = String(document.getElementById('gateRegUsername')?.value ?? '').trim();
+        const password = String(document.getElementById('gateRegPassword')?.value ?? '').trim();
+
+        if (!username || !password) {
+          showGateAlert('Please enter both a teacher username and password before continuing.', 'error');
+          return;
+        }
+
+        const exists = state.teachers.some(
+          (t) => String(t?.username ?? '').trim().toLowerCase() === username.toLowerCase()
+        );
+        if (exists) {
+          showGateAlert('That teacher username is already registered. Choose another or Sign In.', 'error');
+          return;
+        }
+
+        state.pendingRegistration = { username, password };
+        buildGateSevenRowGrid();
+        setGateMode('register');
+      });
+
+      // Registration Step 2: Back to Step 1
       document.getElementById('gateBackToStep1Btn')?.addEventListener('click', () => {
         state.pendingRegistration = null;
         setGateMode('register');
       });
 
-      document.getElementById('gateSaveAndEnterBtn')?.addEventListener('click', () => {
-        if (!state.pendingRegistration) return;
-        const createdIds = [];
+      // Registration Step 2: Save 7-Row Assigned Grades & Sections & Enter Workspace
+      document.getElementById('gateSaveAndEnterBtn')?.addEventListener('click', async () => {
+        hideGateAlert();
+        if (!state.pendingRegistration) {
+          setGateMode('register');
+          return;
+        }
+
+        const newSectionIds = [];
         for (let i = 0; i < 7; i++) {
-          const grade = (document.querySelector(`[data-gate-grade="${i}"]`)?.value || '').trim();
-          const name = (document.querySelector(`[data-gate-section="${i}"]`)?.value || '').trim();
-          if (grade && name) {
-            const secId = uid('sec');
-            state.sections.push({ id: secId, grade, name });
-            createdIds.push(secId);
+          const gradeVal = String(document.querySelector(`[data-gate-grade="${i}"]`)?.value ?? '').trim();
+          const secVal = String(document.querySelector(`[data-gate-section="${i}"]`)?.value ?? '').trim();
+          if (gradeVal || secVal) {
+            if (!gradeVal || !secVal) {
+              showGateAlert(`Row ${i + 1}: Please provide both Grade Level and Section Name.`, 'error');
+              return;
+            }
+            const existingSec = state.sections.find(
+              (s) => s.grade.toLowerCase() === gradeVal.toLowerCase() && s.name.toLowerCase() === secVal.toLowerCase()
+            );
+            if (existingSec) {
+              newSectionIds.push(existingSec.id);
+            } else {
+              const secId = uid('sec');
+              state.sections.push({ id: secId, grade: gradeVal, name: secVal });
+              newSectionIds.push(secId);
+            }
           }
         }
-        if (createdIds.length === 0) {
-          showGateAlert('Please enter at least one Grade Level and Section Name row.', 'error');
+
+        if (newSectionIds.length === 0) {
+          showGateAlert('Please assign at least one Grade Level and Section in the 7-row grid.', 'error');
           return;
         }
 
         const { username, password } = state.pendingRegistration;
-        const existingIdx = state.teachers.findIndex((t) => t.username.toLowerCase() === username.toLowerCase());
-        const teacherRecord = { username, password, sectionIds: createdIds };
-        if (existingIdx >= 0) {
-          state.teachers[existingIdx] = teacherRecord;
-        } else {
-          state.teachers.push(teacherRecord);
-        }
+        state.teachers.push({
+          username,
+          password,
+          sectionIds: newSectionIds
+        });
         state.currentTeacher = { username };
         state.authenticated = true;
         state.pendingRegistration = null;
-        state.activeSectionId = createdIds[0];
-        saveState(false);
-        syncStateToCloud(true);
+        state.activeSectionId = newSectionIds[0];
+
+        document.getElementById('gateRegUsername').value = '';
+        document.getElementById('gateRegPassword').value = '';
+
+        saveState();
+        await syncStateToCloud(true);
         syncGateAndShellVisibility();
-        showToast(`Welcome, ${username}!`, 'success');
+        showToast(`Welcome, ${username}! Teacher account saved and synced.`, 'success');
       });
 
-      // Pressing Enter while on Step 2 (7-row Grades & Sections) triggers "Save & Enter Workspace"
-      // as long as at least 1 Grade Level and 1 Section Name pair is provided.
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        const step2El = document.getElementById('gateRegisterStep2');
-        const gateEl = document.getElementById('authGateScreen');
-        if (!step2El || step2El.classList.contains('hidden')) return;
-        if (gateEl && gateEl.classList.contains('hidden')) return;
-        if (document.activeElement?.id === 'gateBackToStep1Btn') return;
+      // Sign-In Form Submission
+      document.getElementById('gateSignInForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideGateAlert();
 
-        let hasCompleteRow = false;
-        for (let i = 0; i < 7; i++) {
-          const grade = (document.querySelector(`[data-gate-grade="${i}"]`)?.value || '').trim();
-          const name = (document.querySelector(`[data-gate-section="${i}"]`)?.value || '').trim();
-          if (grade && name) {
-            hasCompleteRow = true;
-            break;
+        const usernameInput = document.getElementById('gateLoginUsername');
+        const passwordInput = document.getElementById('gateLoginPassword');
+        const submitBtn = document.getElementById('gateSignInSubmitBtn');
+
+        const username = String(usernameInput?.value ?? '').trim();
+        const password = String(passwordInput?.value ?? '').trim();
+
+        if (!username || !password) {
+          showGateAlert('Please enter both your teacher username and password.', 'error');
+          return;
+        }
+
+        // Reload latest local state in case another tab updated accounts
+        loadState();
+
+        const findMatchingTeacher = () =>
+          state.teachers.find(
+            (t) =>
+              String(t?.username ?? '').trim().toLowerCase() === username.toLowerCase() &&
+              String(t?.password ?? '').trim() === password
+          );
+
+        let match = findMatchingTeacher();
+
+        // If not found locally, attempt to fetch from Google Apps Script cloud backup
+        if (!match && APPS_SCRIPT_DB_URL && !cloudSyncDisabled) {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Signing In...';
+          }
+          try {
+            const url = `${APPS_SCRIPT_DB_URL}?action=getFullState&username=${encodeURIComponent(username)}`;
+            const res = await fetch(url);
+            const text = await res.text();
+            const data = text ? JSON.parse(text) : null;
+            if (data && data.ok !== false && data.state && Array.isArray(data.state.teachers)) {
+              data.state.teachers.forEach((rt) => {
+                if (!rt || !rt.username) return;
+                const idx = state.teachers.findIndex(
+                  (lt) => String(lt.username).trim().toLowerCase() === String(rt.username).trim().toLowerCase()
+                );
+                if (idx >= 0) {
+                  state.teachers[idx] = rt;
+                } else {
+                  state.teachers.push(rt);
+                }
+              });
+              if (Array.isArray(data.state.sections)) {
+                data.state.sections.forEach((rs) => {
+                  if (rs && rs.id && !state.sections.some((ls) => ls.id === rs.id)) {
+                    state.sections.push(rs);
+                  }
+                });
+              }
+              match = findMatchingTeacher();
+            }
+          } catch (_err) {
+            // Fall through to local error check
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Sign In';
+            }
           }
         }
 
-        if (hasCompleteRow) {
-          e.preventDefault();
-          document.getElementById('gateSaveAndEnterBtn')?.click();
-        }
-      });
-
-      document.getElementById('gateSignInForm')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const username = (document.getElementById('gateLoginUsername')?.value || '').trim();
-        const password = (document.getElementById('gateLoginPassword')?.value || '').trim();
-        const match = state.teachers.find(
-          (t) => t.username.toLowerCase() === username.toLowerCase() && t.password === password
-        );
         if (!match) {
-          showGateAlert('Invalid teacher username or password.', 'error');
+          if (state.teachers.length === 0) {
+            showGateAlert('No teacher account found on this device yet. Please register a new teacher account first.', 'error');
+          } else {
+            showGateAlert('Invalid teacher username or password.', 'error');
+          }
           return;
         }
+
+        const validSectionIds = Array.isArray(match.sectionIds)
+          ? match.sectionIds.filter((sid) => state.sections.some((sec) => sec.id === sid))
+          : [];
+        if (validSectionIds.length === 0 && state.sections.length > 0) {
+          match.sectionIds = state.sections.map((s) => s.id);
+        }
+
         state.currentTeacher = { username: match.username };
         state.authenticated = true;
+        if (!state.activeSectionId && Array.isArray(match.sectionIds) && match.sectionIds.length > 0) {
+          state.activeSectionId = match.sectionIds[0];
+        }
+
         saveState();
         syncGateAndShellVisibility();
         showToast(`Signed in as ${match.username}.`, 'success');
+      });
+
+      // Sign-In password eye visibility toggle
+      document.getElementById('toggleLoginPasswordBtn')?.addEventListener('click', () => {
+        const pwdInput = document.getElementById('gateLoginPassword');
+        const eyeOpen = document.getElementById('loginEyeOpenIcon');
+        const eyeClosed = document.getElementById('loginEyeClosedIcon');
+        const toggleBtn = document.getElementById('toggleLoginPasswordBtn');
+        if (!pwdInput) return;
+
+        const isHidden = pwdInput.type === 'password';
+        pwdInput.type = isHidden ? 'text' : 'password';
+        if (eyeOpen) eyeOpen.classList.toggle('hidden', isHidden);
+        if (eyeClosed) eyeClosed.classList.toggle('hidden', !isHidden);
+        if (toggleBtn) toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
       });
 
       // Drawer & Navigation
