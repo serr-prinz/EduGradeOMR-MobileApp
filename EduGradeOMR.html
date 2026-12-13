@@ -1,0 +1,3826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduGrade OMR — Assessments and Analytics</title>
+  <link rel="icon" type="image/png" href="EduGrade OMR Scanner Icon.png" />
+  <link rel="shortcut icon" type="image/png" href="EduGrade OMR Scanner Icon.png" />
+  <link rel="apple-touch-icon" href="EduGrade OMR Scanner Icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    .omr-bubble {
+      transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .omr-bubble:hover {
+      transform: scale(1.08);
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- AUTH / TEACHER ACCOUNT & PROFILE GATE (Shown until authenticated) -->
+  <div id="authGateScreen" class="min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-slate-950">
+    <!-- Auth Top Header -->
+    <header class="h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+          <img src="EduGrade OMR Scanner Icon.png" alt="EduGrade OMR Scanner" class="w-9 h-9 object-cover" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">EduGrade <span class="text-emerald-600 dark:text-emerald-400">OMR</span></span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+              Assessments &amp; Analytics
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Icon-Only Theme Switcher on Gate -->
+      <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group" aria-label="Theme switcher">
+        <button type="button" data-theme-btn="light" title="Light theme" aria-label="Light theme" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <span class="sr-only">Light</span>
+        </button>
+        <button type="button" data-theme-btn="dark" title="Dark theme" aria-label="Dark theme" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span class="sr-only">Dark</span>
+        </button>
+        <button type="button" data-theme-btn="system" title="System theme" aria-label="System theme" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <span class="sr-only">System</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Gate Card Container -->
+    <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Teacher Account &amp; Profile
+          </h1>
+          <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Register a new teacher profile with your assigned grades &amp; sections or sign in to an existing account to enter the workspace.
+          </p>
+        </div>
+
+        <!-- Gate Feedback Alert -->
+        <div id="authGateAlert" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border"></div>
+
+        <!-- Primary Mode Switcher: Register vs Sign In -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <button
+            id="gateTabRegisterBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs transition-all"
+          >
+            Register New Teacher
+          </button>
+          <button
+            id="gateTabSignInBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all"
+          >
+            Sign In (Existing Account)
+          </button>
+        </div>
+
+        <!-- STEP 1 OF REGISTRATION: Username + Password -> NEXT -->
+        <form id="gateRegisterStep1" class="space-y-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+            <span>Step 1 of 2: Teacher Credentials</span>
+            <span class="text-slate-400 dark:text-slate-500">Next: 7-Row Grades &amp; Sections</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="gateRegUsername" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Teacher Username
+              </label>
+              <input
+                id="gateRegUsername"
+                type="text"
+                placeholder="e.g. j.reyes"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label for="gateRegPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Password
+              </label>
+              <input
+                id="gateRegPassword"
+                type="password"
+                placeholder="Create a password"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end">
+            <button
+              id="gateNextToGridBtn"
+              type="submit"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
+            >
+              <span>NEXT</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- STEP 2 OF REGISTRATION: 7-Row Grades & Sections Table -->
+        <div id="gateRegisterStep2" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <span class="text-indigo-600 dark:text-indigo-400">Step 2 of 2: Assigned Grades &amp; Sections (7-Row Grid)</span>
+            <span id="gatePendingTeacherSummary" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"></span>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <th class="py-2 px-3 w-12 text-center border-b border-r border-slate-200 dark:border-slate-700">#</th>
+                  <th class="py-2 px-3 border-b border-r border-slate-200 dark:border-slate-700">Grade Level</th>
+                  <th class="py-2 px-3 border-b border-slate-200 dark:border-slate-700">Section Name</th>
+                </tr>
+              </thead>
+              <tbody id="gateSevenRowGridBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+
+          <div class="pt-2 flex items-center justify-between gap-3">
+            <button
+              id="gateBackToStep1Btn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              ← Back
+            </button>
+            <button
+              id="gateSaveAndEnterBtn"
+              type="button"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors"
+            >
+              Save &amp; Enter Workspace
+            </button>
+          </div>
+        </div>
+
+        <!-- SIGN IN FORM (Existing Teacher Account) -->
+        <form id="gateSignInForm" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="gateLoginUsername" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Teacher Username
+              </label>
+              <input
+                id="gateLoginUsername"
+                type="text"
+                autocomplete="username"
+                placeholder="Enter your username"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label for="gateLoginPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Password
+              </label>
+              <div class="relative">
+                <input
+                  id="gateLoginPassword"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  id="toggleLoginPasswordBtn"
+                  type="button"
+                  aria-label="Show password"
+                  title="Show or hide password"
+                  class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 focus:outline-none"
+                >
+                  <!-- Eye Open Icon (shown when password is hidden) -->
+                  <svg id="loginEyeOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <!-- Eye Off Icon (shown when password is visible) -->
+                  <svg id="loginEyeClosedIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end">
+            <button
+              id="gateSignInSubmitBtn"
+              type="submit"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
+            >
+              Sign In
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <footer class="py-4 px-6 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200/70 dark:border-slate-800/70 space-y-1">
+      <div id="footer-brand-label" class="font-bold text-theme-secondary">EduGrade OMR</div>
+      <div>Copyright 2026 Wel Cliff A. Novero. All rights reserved.</div>
+    </footer>
+  </div>
+
+  <!-- MAIN WORKSPACE SHELL (#mainAppShell — Hidden until Teacher is authenticated) -->
+  <div id="mainAppShell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <!-- Menu Drawer Toggle -->
+        <button
+          id="menuToggleBtn"
+          type="button"
+          aria-label="Toggle navigation drawer"
+          class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <!-- EduGrade OMR Branding -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+            <img src="EduGrade OMR Scanner Icon.png" alt="EduGrade OMR Scanner" class="w-9 h-9 object-cover" />
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">EduGrade <span class="text-emerald-600 dark:text-emerald-400">OMR</span></span>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+                Assessments &amp; Analytics
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- DB Sync Status Badge -->
+        <button
+          id="syncBadgeBtn"
+          type="button"
+          title="Click to sync local workspace database"
+          class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors shrink-0"
+        >
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="syncText">DB Synced</span>
+        </button>
+      </div>
+
+      <!-- Right Controls: Teacher Account Button -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Teacher Account Trigger -->
+        <button
+          id="openAccountModalBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span id="topbarTeacherLabel" class="max-w-[110px] sm:max-w-[160px] truncate">Teacher Account</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Shell: Collapsible Navigation Drawer + Workspace -->
+    <div class="flex-1 flex relative">
+      <!-- Drawer Backdrop on Mobile/Tablet -->
+      <div id="drawerBackdrop" class="fixed top-16 bottom-0 left-0 right-0 z-30 h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] bg-slate-950/50 backdrop-blur-[1px] hidden lg:hidden"></div>
+
+      <!-- Left Navigation Drawer -->
+      <aside
+        id="navDrawer"
+        class="fixed lg:sticky top-16 left-0 z-40 h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-200 ease-out -translate-x-full lg:translate-x-0 shrink-0 overflow-hidden"
+      >
+        <div class="h-full min-h-0 p-4 pb-[108px] space-y-5 overflow-y-auto overscroll-contain bg-white dark:bg-slate-900">
+          <!-- Teacher Profile Summary Card -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center shrink-0" id="sidebarAvatar">
+                  ED
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Teacher Profile</div>
+                  <div id="sidebarTeacherName" class="text-sm font-bold text-slate-900 dark:text-white truncate">Educator</div>
+                  <div id="sidebarTeacherSub" class="text-xs text-slate-500 dark:text-slate-400 truncate">Active session</div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2">
+              <button
+                id="sidebarAccountBtn"
+                type="button"
+                class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Account &amp; Sections
+              </button>
+              <button
+                id="signOutBtn"
+                type="button"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- Navigation Views -->
+          <nav class="space-y-1" aria-label="Workspace views">
+            <div class="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Workspace
+            </div>
+            <button type="button" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+              </svg>
+              <span>Statistical Dashboard</span>
+            </button>
+            <button type="button" data-nav="classes" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Classes &amp; Students</span>
+            </button>
+            <button type="button" data-nav="sheets" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Answer Sheets</span>
+            </button>
+            <button type="button" data-nav="exams" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <span>Exam &amp; Answer Keys</span>
+            </button>
+            <button type="button" data-nav="scanner" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>OMR Scanner</span>
+            </button>
+            <button type="button" data-nav="analysis" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              <span>Item Analysis</span>
+            </button>
+            <button type="button" data-nav="reports" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Reports</span>
+            </button>
+          </nav>
+
+          <!-- Sidebar Theme Switcher -->
+          <div>
+            <div class="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Appearance
+            </div>
+            <div class="inline-flex w-full items-center justify-between p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group" aria-label="Theme switcher">
+              <button type="button" data-theme-btn="light" title="Light theme" aria-label="Light theme" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex-1 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span class="sr-only">Light</span>
+              </button>
+              <button type="button" data-theme-btn="dark" title="Dark theme" aria-label="Dark theme" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex-1 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <span class="sr-only">Dark</span>
+              </button>
+              <button type="button" data-theme-btn="system" title="System theme" aria-label="System theme" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex-1 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span class="sr-only">System</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawer Footer Status -->
+        <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400">
+          <div class="flex items-center justify-between">
+            <span>Sections</span>
+            <span id="drawerSectionCount" class="font-semibold text-slate-700 dark:text-slate-200">0</span>
+          </div>
+          <div class="flex items-center justify-between mt-1">
+            <span>Students</span>
+            <span id="drawerStudentCount" class="font-semibold text-slate-700 dark:text-slate-200">0</span>
+          </div>
+          <div class="flex items-center justify-between mt-1">
+            <span>Exams</span>
+            <span id="drawerExamCount" class="font-semibold text-slate-700 dark:text-slate-200">0</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Area -->
+      <main id="mainWorkspaceArea" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <!-- Global Active Exam & Active Section Selector Bar -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+              <div>
+                <label for="globalExamSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Active Exam
+                </label>
+                <select
+                  id="globalExamSelect"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                ></select>
+              </div>
+
+              <div>
+                <label for="globalSectionSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Active Section
+                </label>
+                <select
+                  id="globalSectionSelect"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                ></select>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:self-end">
+              <button
+                type="button"
+                onclick="switchView('classes')"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                + Manage Classes
+              </button>
+              <button
+                type="button"
+                onclick="switchView('exams')"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+              >
+                + New Exam
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Toast / Inline Notification Banner -->
+        <div id="toastBanner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3">
+          <span id="toastMessage"></span>
+          <button type="button" id="toastCloseBtn" class="text-xs opacity-75 hover:opacity-100 font-bold">✕</button>
+        </div>
+
+        <!-- VIEW 1: STATISTICAL DASHBOARD -->
+        <section id="view-dashboard" class="workspace-view space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Statistical Dashboard</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Performance metrics, score distribution, and student mastery overview for the active exam &amp; section.</p>
+            </div>
+            <div id="dashboardContextBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 self-start">
+              No exam or section selected
+            </div>
+          </div>
+
+          <!-- Top KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Class Mean Score</div>
+              <div id="kpiMean" class="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">0.00</div>
+              <div id="kpiMeanSub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">out of 0 items</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Mean Percentage Score (MPS)</div>
+              <div id="kpiMps" class="mt-2 text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">0.0%</div>
+              <div id="kpiMpsSub" class="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">No mastery data yet</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">75% Mastery Count</div>
+              <div id="kpiMasteryCount" class="mt-2 text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+              <div id="kpiMasterySub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">0.0% of graded students</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Graded / Roster</div>
+              <div id="kpiGradedRatio" class="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">0 / 0</div>
+              <div id="kpiGradedSub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Recorded submissions</div>
+            </div>
+          </div>
+
+          <!-- Gender-Disaggregated Summary Strip (Male vs. Female DepEd Breakdown) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">Male Learners</span>
+                <div id="kpiMaleStats" class="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">Mean: 0.00 • MPS: 0.0%</div>
+                <div id="kpiMaleMastery" class="text-xs text-slate-500 dark:text-slate-400">75% Mastery: 0 / 0 (0.0%)</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center font-extrabold text-sm shrink-0">M</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300">Female Learners</span>
+                <div id="kpiFemaleStats" class="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">Mean: 0.00 • MPS: 0.0%</div>
+                <div id="kpiFemaleMastery" class="text-xs text-slate-500 dark:text-slate-400">75% Mastery: 0 / 0 (0.0%)</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-pink-50 dark:bg-pink-950/60 text-pink-600 dark:text-pink-400 flex items-center justify-center font-extrabold text-sm shrink-0">F</div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+              <div class="mb-4">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Student Score Distribution</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Percentage scores across graded students in the active section</p>
+              </div>
+              <div class="h-64">
+                <canvas id="scoreBarChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+              <div class="mb-4">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">75% Mastery Breakdown</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Mastered (&ge;75%) vs. Below 75%</p>
+              </div>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="masteryDoughnutChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Student Scores Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Student Scores &amp; Mastery Status</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Click any row to inspect item-by-item responses</p>
+              </div>
+              <input
+                id="dashboardSearchInput"
+                type="text"
+                placeholder="Filter student by name or ID..."
+                class="w-full sm:w-64 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-3 px-4">Student ID</th>
+                    <th class="py-3 px-4">Student Name</th>
+                    <th class="py-3 px-4">Raw Score</th>
+                    <th class="py-3 px-4">Percentage</th>
+                    <th class="py-3 px-4">75% Mastery</th>
+                    <th class="py-3 px-4 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardScoresBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: CLASSES & STUDENTS -->
+        <section id="view-classes" class="workspace-view hidden space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Classes &amp; Students</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Create sections, add individual students, or paste/upload Excel, CSV, and XLSX rosters.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Create Section Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Create New Section</h2>
+              <form id="createSectionForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grade Level</label>
+                  <input
+                    id="newSectionGrade"
+                    type="text"
+                    required
+                    placeholder="e.g. Grade 10"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Section Name</label>
+                  <input
+                    id="newSectionName"
+                    type="text"
+                    required
+                    placeholder="e.g. Rizal"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div class="flex items-end">
+                  <button
+                    type="submit"
+                    class="w-full px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                  >
+                    + Create Section
+                  </button>
+                </div>
+              </form>
+
+              <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                  Configured Sections
+                </div>
+                <div id="sectionsListContainer" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <!-- Add Single Student Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Add Student to Active Section</h2>
+              <form id="addStudentForm" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Student ID / LRN</label>
+                    <input
+                      id="newStudentId"
+                      type="text"
+                      required
+                      placeholder="e.g. 2026-1001"
+                      class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Full Name (Last, First)</label>
+                    <input
+                      id="newStudentName"
+                      type="text"
+                      required
+                      placeholder="e.g. Dela Cruz, Juan"
+                      class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Gender (Male/Female) *</label>
+                  <select
+                    id="newStudentGender"
+                    required
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                  >
+                    <option value="">Select Gender...</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                >
+                  + Add Student
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Interactive Spreadsheet Grid with Excel Paste + CSV/XLSX Upload & Import -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Bulk Roster Spreadsheet Grid</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  Type directly into cells, paste rows copied from Excel, or upload a <span class="font-semibold">.csv</span> / <span class="font-semibold">.xlsx</span> / <span class="font-semibold">.xls</span> file. Every imported student requires <span class="font-semibold">Male</span> or <span class="font-semibold">Female</span>.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                  Upload CSV / XLSX
+                  <input id="rosterFileInput" type="file" accept=".csv,.xlsx,.xls" class="hidden" />
+                </label>
+                <button
+                  id="addGridRowBtn"
+                  type="button"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
+                >
+                  + Row
+                </button>
+                <button
+                  id="importGridBtn"
+                  type="button"
+                  onclick="importSpreadsheetRowsToClass()"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                >
+                  Import Rows to Section
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+              <table id="rosterSpreadsheetTable" class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <th class="py-2.5 px-3 w-12 text-center border-b border-r border-slate-200 dark:border-slate-700">#</th>
+                    <th class="py-2.5 px-3 border-b border-r border-slate-200 dark:border-slate-700">Student ID / LRN</th>
+                    <th class="py-2.5 px-3 border-b border-r border-slate-200 dark:border-slate-700">Student Name</th>
+                    <th class="py-2.5 px-3 w-44 border-b border-r border-slate-200 dark:border-slate-700">Gender (Male/Female) *</th>
+                    <th class="py-2.5 px-3 w-36 text-center border-b border-r border-slate-200 dark:border-slate-700">Validation</th>
+                    <th class="py-2.5 px-3 w-20 text-center border-b border-slate-200 dark:border-slate-700">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="rosterSpreadsheetBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Active Section Roster Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Active Section Roster</h2>
+                <p id="rosterTableSubtitle" class="text-xs text-slate-500 dark:text-slate-400">0 students enrolled</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-3 px-4">#</th>
+                    <th class="py-3 px-4">Student ID / LRN</th>
+                    <th class="py-3 px-4">Student Name</th>
+                    <th class="py-3 px-4">Gender</th>
+                    <th class="py-3 px-4 text-right">Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="sectionRosterBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: ANSWER SHEETS (4-UP A4 CANVAS PREVIEW + PNG/PDF EXPORT) -->
+        <section id="view-sheets" class="workspace-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Answer Sheets</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Generate printable OMR sheets and export as PNG or PDF.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                id="sheetTemplateModeSelect"
+                aria-label="Sheet generation mode"
+                class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              >
+                <option value="roster" selected>Section Roster Sheets</option>
+                <option value="blank">4 Blank Generic Sheets</option>
+              </select>
+              <button
+                id="prevSheetPageBtn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700"
+              >
+                ← Prev Page
+              </button>
+              <span id="sheetPageIndicator" class="text-xs font-semibold px-2 text-slate-600 dark:text-slate-300">Page 1 / 1</span>
+              <button
+                id="nextSheetPageBtn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700"
+              >
+                Next Page →
+              </button>
+              <button
+                id="exportSheetPngBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+              >
+                Export Page PNG
+              </button>
+              <button
+                id="exportSheetPdfBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+              >
+                Export All Pages PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="w-full max-w-3xl mx-auto">
+              <canvas id="a4SheetCanvas" class="w-full h-auto rounded-xl border border-slate-300 dark:border-slate-700 bg-white shadow-sm"></canvas>
+            </div>
+          </div>
+          <div id="hiddenOmrQrBuffer" class="hidden" aria-hidden="true"></div>
+        </section>
+
+        <!-- VIEW 4: EXAM & ANSWER KEYS -->
+        <section id="view-exams" class="workspace-view hidden space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Exam &amp; Answer Keys</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Create exams and click A–E bubbles to configure the master answer key.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Create Exam Form -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Create New Exam</h2>
+              <form id="createExamForm" class="space-y-3">
+                <div>
+                  <label for="newExamTitle" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Exam Title</label>
+                  <input
+                    id="newExamTitle"
+                    type="text"
+                    required
+                    placeholder="e.g. 1st Quarter Assessment"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label for="newExamSubject" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Subject</label>
+                  <input
+                    id="newExamSubject"
+                    type="text"
+                    placeholder="e.g. Science 10"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label for="newExamItems" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Number of Items</label>
+                  <select
+                    id="newExamItems"
+                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+                  >
+                    <option value="20">20 Items</option>
+                    <option value="25">25 Items</option>
+                    <option value="30">30 Items</option>
+                    <option value="40">40 Items</option>
+                    <option value="50">50 Items</option>
+                    <option value="60">60 Items</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  class="w-full px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                >
+                  + Create Exam
+                </button>
+              </form>
+
+              <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                  Saved Exams
+                </div>
+                <div id="examsListContainer" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <!-- Answer Key Bubble Editor -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                  <h2 id="answerKeyEditorTitle" class="text-base font-bold text-slate-900 dark:text-white">Answer Key Bubbles (A–E)</h2>
+                  <p id="answerKeyEditorSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Create an exam on the left to configure its answer key</p>
+                </div>
+                <button
+                  id="clearAnswerKeyBtn"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+                >
+                  Clear All Keys
+                </button>
+              </div>
+              <div id="answerKeyBubblesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: OMR SCANNER -->
+        <section id="view-scanner" class="workspace-view hidden space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">OMR Scanner</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Scan student answer sheets via live camera capture or uploaded sheet image.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Camera / Image Preview Panel -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Sheet Capture &amp; Detection</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="startCameraBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Start Camera</button>
+                  <button id="captureFrameBtn" type="button" disabled class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white">Capture</button>
+                  <button id="stopCameraBtn" type="button" disabled class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 disabled:opacity-40">Stop</button>
+                </div>
+              </div>
+
+              <div class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-950 min-h-[340px] flex items-center justify-center overflow-hidden p-3">
+                <div id="scannerPlaceholder" class="text-center space-y-2 p-4">
+                  <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">No sheet image loaded</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Start camera to capture a sheet or upload a scanned sheet photo.</p>
+                </div>
+                <video id="scannerVideo" autoplay playsinline muted class="hidden w-full max-h-[420px] rounded-xl object-contain"></video>
+                <img id="scannerPreviewImg" alt="Uploaded OMR sheet preview" class="hidden w-full max-h-[420px] rounded-xl object-contain" />
+                <canvas id="scannerSheetCanvas" class="hidden w-full max-w-sm h-auto rounded-xl bg-white shadow-sm"></canvas>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700">
+                  Upload Sheet Image
+                  <input id="scannerFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="autoDetectBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 dark:bg-slate-700 text-white">
+                  Re-Detect Bubbles
+                </button>
+              </div>
+            </div>
+
+            <!-- Scanned Student & Bubble Verification Panel -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex-1">
+                  <label for="scannerStudentSelect" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Assign to Student</label>
+                  <select id="scannerStudentSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-medium"></select>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[11px] font-semibold uppercase text-slate-400">Live Score</div>
+                  <div id="scannerLiveScore" class="text-lg font-extrabold text-slate-900 dark:text-white">0 / 20</div>
+                  <div id="scannerLivePct" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0.0%</div>
+                </div>
+              </div>
+
+              <div id="scannerReviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1"></div>
+
+              <button id="saveScanResultBtn" type="button" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+                Save Student Submission
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: ITEM ANALYSIS -->
+        <section id="view-analysis" class="workspace-view hidden space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Item Analysis</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Correct response frequency chart and item-by-item difficulty &amp; classification breakdown.</p>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-1">Item Correct Response Chart</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Number of correct responses per item in the active section</p>
+            <div class="h-64">
+              <canvas id="itemErrorChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Per-Item Breakdown</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-3 px-4">Item #</th>
+                    <th class="py-3 px-4">Correct Key</th>
+                    <th class="py-3 px-4">Correct Count</th>
+                    <th class="py-3 px-4">Error Count</th>
+                    <th class="py-3 px-4">Difficulty (% Correct)</th>
+                    <th class="py-3 px-4">Classification</th>
+                  </tr>
+                </thead>
+                <tbody id="itemAnalysisBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: REPORTS (CSV & A4 PDF EXPORTERS) -->
+        <section id="view-reports" class="workspace-view hidden space-y-6">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Reports &amp; Exports</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Export class score sheets, item analysis summaries, and formatted PDF reports.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between gap-4">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Student Scores CSV Export</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Downloads a CSV spreadsheet containing Student ID, Name, Raw Score, Percentage, 75% Mastery status, and per-item responses for the active exam &amp; section.
+                </p>
+              </div>
+              <button
+                id="exportScoresCsvBtn"
+                type="button"
+                class="w-60 h-10 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors self-start"
+              >
+                Download Scores CSV
+              </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between gap-4">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Item Analysis CSV Export</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Downloads item-by-item statistics including answer key, correct count, error count, difficulty index, and item remarks.
+                </p>
+              </div>
+              <button
+                id="exportItemsCsvBtn"
+                type="button"
+                class="w-60 h-10 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white transition-colors self-start"
+              >
+                Download Item Analysis CSV
+              </button>
+            </div>
+
+            <div class="md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Official Summary Report (PDF)</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Generates a report featuring teacher profile, Mean, MPS, 75% mastery count, and student score table.
+                </p>
+              </div>
+              <button
+                id="exportReportPdfBtn"
+                type="button"
+                class="w-60 h-10 px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shrink-0"
+              >
+                Export Summary
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Main Workspace Footer -->
+    <footer class="py-4 px-6 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200/70 dark:border-slate-800/70 space-y-1">
+      <div id="footer-brand-label" class="font-bold text-theme-secondary">EduGrade OMR</div>
+      <div>Copyright 2026 Wel Cliff A. Novero. All rights reserved.</div>
+    </footer>
+  </div>
+
+  <!-- TEACHER ACCOUNT & SECTIONS MANAGEMENT MODAL (Inside main app) -->
+  <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-6 shadow-2xl space-y-5 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Teacher Profile &amp; Assigned Sections</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">View active account credentials or add additional grades &amp; sections.</p>
+        </div>
+        <button id="closeAccountModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+      </div>
+
+      <div id="activeProfileSummaryBox" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm space-y-1"></div>
+
+      <form id="modalAddSectionForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grade Level</label>
+          <input id="modalSectionGrade" type="text" required placeholder="e.g. Grade 9" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Section Name</label>
+          <input id="modalSectionName" type="text" required placeholder="e.g. Narra" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+            + Add Section
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STUDENT DETAIL MODAL -->
+  <div id="studentDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 id="detailStudentTitle" class="text-lg font-bold text-slate-900 dark:text-white">Student Score Breakdown</h3>
+          <p id="detailStudentMeta" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button id="closeDetailModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+      </div>
+      <div id="detailStudentItems" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- DELETE SAVED EXAM CONFIRMATION MODAL -->
+  <div id="deleteExamModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="deleteExamModalTitle">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86l-7.2 12.47A2 2 0 004.82 19.5h14.36a2 2 0 001.73-3.17l-7.2-12.47a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="deleteExamModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Delete Saved Exam?</h3>
+          <p id="deleteExamModalMessage" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            This action cannot be undone.
+          </p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button id="cancelDeleteExamBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          Cancel
+        </button>
+        <button id="confirmDeleteExamBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors">
+          Delete Exam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * EduGrade OMR — Clean Local Assessment & Analytics Application
+     * Starts with a clean empty roster (no built-in sections, no pre-seeded students, no demo banner).
+     * Enforces Teacher Account & Profile gate before revealing #mainAppShell.
+     */
+
+    const STORAGE_KEY = 'edugrade_omr_workspace_v2';
+    const CHOICES = ['A', 'B', 'C', 'D', 'E'];
+
+    // Application State
+    const state = {
+      theme: 'system',
+      activeView: 'dashboard',
+      activeExamId: null,
+      activeSectionId: null,
+      sheetPage: 0,
+      authenticated: false,
+      pendingRegistration: null, // { username, password }
+      currentTeacher: null, // { username }
+      teachers: [], // [{ username, password, sectionIds }]
+      sections: [], // [{ id, grade, name }]
+      students: [], // [{ id, studentCode, name, gender, sectionId }]
+      exams: [], // [{ id, title, subject, itemCount, answerKey: { [itemNum]: 'A'..'E' } }]
+      submissions: {}, // key: `${examId}::${sectionId}::${studentId}` -> { answers: { [itemNum]: 'A'..'E' }, updatedAt }
+      scannerAnswers: {}, // current scan review answers { [itemNum]: 'A'..'E' }
+      scannerImageUrl: null,
+      spreadsheetRows: [
+        { code: '', name: '', gender: '' },
+        { code: '', name: '', gender: '' },
+        { code: '', name: '', gender: '' },
+        { code: '', name: '', gender: '' },
+        { code: '', name: '', gender: '' }
+      ]
+    };
+
+    let scoreBarChartInstance = null;
+    let masteryDoughnutChartInstance = null;
+    let itemErrorChartInstance = null;
+    let cameraStream = null;
+    let pendingDeleteExamId = null;
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      if (!banner || !msgEl) return;
+
+      msgEl.textContent = message;
+      banner.className = 'rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3 ';
+      if (type === 'error') {
+        banner.className += 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-800';
+      } else if (type === 'success') {
+        banner.className += 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-800';
+      } else {
+        banner.className += 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/80 dark:text-indigo-200 dark:border-indigo-800';
+      }
+
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 4000);
+    }
+
+    function showGateAlert(message, type = 'error') {
+      const alertBox = document.getElementById('authGateAlert');
+      if (!alertBox) return;
+      alertBox.textContent = message;
+      alertBox.className = 'rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border ';
+      if (type === 'success') {
+        alertBox.className += 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800';
+      } else {
+        alertBox.className += 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-800';
+      }
+      alertBox.classList.remove('hidden');
+    }
+
+    function hideGateAlert() {
+      const alertBox = document.getElementById('authGateAlert');
+      if (alertBox) alertBox.classList.add('hidden');
+    }
+
+    const APPS_SCRIPT_DB_URL = "https://script.google.com/macros/s/AKfycbwifhNPlC2RzoMgFGH2GVbH0sLuvIOLsSzVUVq38Cmz6-mb4I-RPB5rWnHaKSk8PRW8/exec";
+    let remoteSyncTimer = null;
+    let isSyncingRemote = false;
+    let remoteSyncPending = false;
+    let cloudSyncDisabled = false;
+
+    function persistRosterChange() {
+      saveState(false);
+      return syncStateToCloud(true);
+    }
+
+    async function postToAppsScript(payload) {
+      if (!APPS_SCRIPT_DB_URL || cloudSyncDisabled) return null;
+      try {
+        const res = await fetch(APPS_SCRIPT_DB_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+      } catch (err) {
+        cloudSyncDisabled = true;
+        return null;
+      }
+    }
+
+    async function syncStateToCloud(immediate = false) {
+      if (!APPS_SCRIPT_DB_URL || cloudSyncDisabled) {
+        updateSyncBadge("Local Synced", "emerald");
+        return;
+      }
+      const runSync = async () => {
+        if (isSyncingRemote) {
+          remoteSyncPending = true;
+          return;
+        }
+        if (cloudSyncDisabled) return;
+        isSyncingRemote = true;
+        remoteSyncPending = false;
+        updateSyncBadge("Syncing...", "indigo");
+        try {
+          const activeUsername = state.currentTeacher && state.currentTeacher.username ? state.currentTeacher.username : "";
+          const workspaceSnapshot = JSON.parse(JSON.stringify({
+            theme: state.theme,
+            activeView: state.activeView,
+            activeExamId: state.activeExamId,
+            activeSectionId: state.activeSectionId,
+            authenticated: state.authenticated,
+            currentTeacher: state.currentTeacher,
+            teachers: state.teachers,
+            sections: state.sections,
+            students: state.students,
+            exams: state.exams,
+            submissions: state.submissions
+          }));
+          const result = await postToAppsScript({
+            action: "saveFullState",
+            username: activeUsername,
+            state: workspaceSnapshot,
+            students: workspaceSnapshot.students
+          });
+          if (cloudSyncDisabled || !result) {
+            updateSyncBadge("Local Synced", "emerald");
+          } else if (result.ok === false) {
+            updateSyncBadge("Local Synced", "emerald");
+          } else {
+            updateSyncBadge("Cloud Synced", "emerald");
+          }
+        } catch (_err) {
+          cloudSyncDisabled = true;
+          updateSyncBadge("Local Synced", "emerald");
+        } finally {
+          isSyncingRemote = false;
+          if (remoteSyncPending && !cloudSyncDisabled) {
+            remoteSyncPending = false;
+            remoteSyncTimer = setTimeout(() => syncStateToCloud(true), 0);
+          }
+        }
+      };
+
+      if (immediate) {
+        clearTimeout(remoteSyncTimer);
+        await runSync();
+      } else {
+        clearTimeout(remoteSyncTimer);
+        remoteSyncTimer = setTimeout(runSync, 400);
+      }
+    }
+
+    async function hydrateFromAppsScript() {
+      if (!APPS_SCRIPT_DB_URL || cloudSyncDisabled) return;
+      try {
+        const activeUser = state.currentTeacher && state.currentTeacher.username ? encodeURIComponent(state.currentTeacher.username) : "";
+        const url = `${APPS_SCRIPT_DB_URL}?action=getFullState${activeUser ? `&username=${activeUser}` : ""}`;
+        const res = await fetch(url);
+        const text = await res.text();
+        const data = text ? JSON.parse(text) : null;
+        if (!data || data.ok === false || !data.state) return;
+
+        const remote = data.state;
+        const hasRemoteData =
+          (Array.isArray(remote.teachers) && remote.teachers.length > 0) ||
+          (Array.isArray(remote.sections) && remote.sections.length > 0) ||
+          (Array.isArray(remote.students) && remote.students.length > 0) ||
+          (Array.isArray(remote.exams) && remote.exams.length > 0) ||
+          (remote.submissions && Object.keys(remote.submissions).length > 0);
+
+        if (!hasRemoteData) return;
+
+        if (remote.theme) state.theme = remote.theme;
+        if (remote.activeView) state.activeView = remote.activeView;
+        if (remote.activeExamId !== undefined) state.activeExamId = remote.activeExamId;
+        if (remote.activeSectionId !== undefined) state.activeSectionId = remote.activeSectionId;
+        if (typeof remote.authenticated === "boolean") state.authenticated = remote.authenticated;
+        if (remote.currentTeacher !== undefined) state.currentTeacher = remote.currentTeacher;
+        if (Array.isArray(remote.teachers)) state.teachers = remote.teachers;
+        if (Array.isArray(remote.sections)) state.sections = remote.sections;
+        if (Array.isArray(remote.students)) state.students = remote.students;
+        if (Array.isArray(remote.exams)) state.exams = remote.exams;
+        if (remote.submissions && typeof remote.submissions === "object") {
+          state.submissions = remote.submissions;
+        }
+
+        saveState(false);
+        applyTheme(state.theme);
+        syncGateAndShellVisibility();
+        if (state.authenticated) {
+          renderActiveViewContent();
+        }
+        updateSyncBadge("Cloud Synced", "emerald");
+      } catch (_err) {
+        cloudSyncDisabled = true;
+        updateSyncBadge("Local Synced", "emerald");
+      }
+    }
+
+    function saveState(syncRemote = true) {
+      try {
+        const serializable = {
+          theme: state.theme,
+          activeView: state.activeView,
+          activeExamId: state.activeExamId,
+          activeSectionId: state.activeSectionId,
+          authenticated: state.authenticated,
+          currentTeacher: state.currentTeacher,
+          teachers: state.teachers,
+          sections: state.sections,
+          students: state.students,
+          exams: state.exams,
+          submissions: state.submissions
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+        updateSyncBadge('DB Synced', 'emerald');
+        if (syncRemote) {
+          syncStateToCloud(false);
+        }
+      } catch (err) {
+        console.error('Error saving workspace state:', err);
+        updateSyncBadge('Sync Error', 'rose');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.theme) state.theme = parsed.theme;
+        if (parsed.activeView) state.activeView = parsed.activeView;
+        if (parsed.activeExamId) state.activeExamId = parsed.activeExamId;
+        if (parsed.activeSectionId) state.activeSectionId = parsed.activeSectionId;
+        if (typeof parsed.authenticated === 'boolean') state.authenticated = parsed.authenticated;
+        if (parsed.currentTeacher) state.currentTeacher = parsed.currentTeacher;
+        if (Array.isArray(parsed.teachers)) state.teachers = parsed.teachers;
+        if (Array.isArray(parsed.sections)) state.sections = parsed.sections;
+        if (Array.isArray(parsed.students)) state.students = parsed.students;
+        if (Array.isArray(parsed.exams)) state.exams = parsed.exams;
+        if (parsed.submissions && typeof parsed.submissions === 'object') {
+          state.submissions = parsed.submissions;
+        }
+      } catch (err) {
+        console.error('Error loading workspace state:', err);
+      }
+    }
+
+    function updateSyncBadge(label, color) {
+      const textEl = document.getElementById('syncText');
+      const dotEl = document.getElementById('syncDot');
+      if (!textEl || !dotEl) return;
+      textEl.textContent = label;
+      dotEl.className = `w-2 h-2 rounded-full bg-${color}-500`;
+    }
+
+    function applyTheme(themeMode) {
+      state.theme = themeMode;
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const shouldDark = themeMode === 'dark' || (themeMode === 'system' && prefersDark);
+      root.classList.toggle('dark', shouldDark);
+
+      document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+        const active = btn.getAttribute('data-theme-btn') === themeMode;
+        btn.className =
+          'px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center ' +
+          (active
+            ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-semibold'
+            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white');
+      });
+
+      saveState();
+      if (state.authenticated) {
+        renderCharts();
+      }
+    }
+
+    /**
+     * AUTH GATE & SHELL VISIBILITY
+     */
+    function buildGateSevenRowGrid() {
+      const tbody = document.getElementById('gateSevenRowGridBody');
+      if (!tbody) return;
+      tbody.innerHTML = Array.from({ length: 7 }, (_, idx) => `
+        <tr>
+          <td class="py-1.5 px-3 text-center text-xs text-slate-400 border-r border-slate-200 dark:border-slate-800">${idx + 1}</td>
+          <td class="p-1 border-r border-slate-200 dark:border-slate-800">
+            <input
+              type="text"
+              data-gate-grade="${idx}"
+              placeholder="e.g. Grade 10"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/50 dark:focus:bg-slate-800 focus:outline-none text-xs"
+            />
+          </td>
+          <td class="p-1">
+            <input
+              type="text"
+              data-gate-section="${idx}"
+              placeholder="e.g. Rizal"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/50 dark:focus:bg-slate-800 focus:outline-none text-xs"
+            />
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function setGateMode(mode) {
+      hideGateAlert();
+      const regTab = document.getElementById('gateTabRegisterBtn');
+      const signTab = document.getElementById('gateTabSignInBtn');
+      const step1 = document.getElementById('gateRegisterStep1');
+      const step2 = document.getElementById('gateRegisterStep2');
+      const signInForm = document.getElementById('gateSignInForm');
+
+      const activeTabClass =
+        'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs transition-all';
+      const inactiveTabClass =
+        'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+
+      if (mode === 'signin') {
+        if (regTab) regTab.className = inactiveTabClass;
+        if (signTab) signTab.className = activeTabClass;
+        step1?.classList.add('hidden');
+        step2?.classList.add('hidden');
+        signInForm?.classList.remove('hidden');
+      } else {
+        if (regTab) regTab.className = activeTabClass;
+        if (signTab) signTab.className = inactiveTabClass;
+        signInForm?.classList.add('hidden');
+        if (state.pendingRegistration) {
+          step1?.classList.add('hidden');
+          step2?.classList.remove('hidden');
+          const summary = document.getElementById('gatePendingTeacherSummary');
+          if (summary) summary.textContent = `Teacher: ${state.pendingRegistration.username}`;
+        } else {
+          step1?.classList.remove('hidden');
+          step2?.classList.add('hidden');
+        }
+      }
+    }
+
+    function openDrawer() {
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const mainArea = document.getElementById('mainWorkspaceArea');
+      if (window.matchMedia('(min-width: 1024px)').matches) {
+        drawer?.classList.remove('-translate-x-full');
+        backdrop?.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        mainArea?.removeAttribute('inert');
+        return;
+      }
+      drawer?.classList.remove('-translate-x-full');
+      backdrop?.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      mainArea?.setAttribute('inert', '');
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const mainArea = document.getElementById('mainWorkspaceArea');
+      drawer?.classList.add('-translate-x-full');
+      backdrop?.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      mainArea?.removeAttribute('inert');
+    }
+
+    function switchView(viewName) {
+      state.activeView = viewName || 'dashboard';
+      document.querySelectorAll('.workspace-view').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${state.activeView}`);
+      });
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        const isActive = btn.getAttribute('data-nav') === state.activeView;
+        btn.className =
+          'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ' +
+          (isActive
+            ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 font-semibold'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800');
+      });
+
+      closeDrawer();
+      saveState();
+      renderActiveViewContent();
+    }
+
+    function syncGateAndShellVisibility() {
+      const gateEl = document.getElementById('authGateScreen');
+      const shellEl = document.getElementById('mainAppShell');
+
+      // Validate that authenticated session still matches a registered account with profile assignments
+      const validTeacher =
+        state.authenticated && state.currentTeacher
+          ? state.teachers.find((t) => t.username.toLowerCase() === state.currentTeacher.username.toLowerCase())
+          : null;
+
+      if (validTeacher) {
+        // Ensure teacher has at least one accessible section so the workspace opens cleanly
+        let assignedSections = Array.isArray(validTeacher.sectionIds)
+          ? validTeacher.sectionIds.filter((sid) => state.sections.some((sec) => sec.id === sid))
+          : [];
+
+        if (assignedSections.length === 0 && state.sections.length > 0) {
+          assignedSections = state.sections.map((s) => s.id);
+          validTeacher.sectionIds = assignedSections;
+        }
+
+        state.authenticated = true;
+        state.currentTeacher = { username: validTeacher.username };
+        if (!state.activeSectionId && assignedSections.length > 0) {
+          state.activeSectionId = assignedSections[0];
+        }
+        gateEl.classList.add('hidden');
+        shellEl.classList.remove('hidden');
+        switchView(state.activeView || 'dashboard');
+      } else {
+        state.authenticated = false;
+        gateEl.classList.remove('hidden');
+        shellEl.classList.add('hidden');
+        buildGateSevenRowGrid();
+        setGateMode('register');
+      }
+    }
+
+    /**
+     * GETTERS & SCORING HELPERS
+     */
+    function getActiveExam() {
+      return state.exams.find((e) => e.id === state.activeExamId) || null;
+    }
+
+    function getActiveSection() {
+      return state.sections.find((s) => s.id === state.activeSectionId) || null;
+    }
+
+    function getSectionStudents(sectionId) {
+      if (!sectionId) return [];
+      return state.students.filter((st) => st.sectionId === sectionId);
+    }
+
+    function computeStudentResult(exam, sectionId, student) {
+      const key = `${exam.id}::${sectionId}::${student.id}`;
+      const sub = state.submissions[key];
+      if (!sub || !sub.answers) {
+        return { graded: false, score: 0, total: exam.itemCount, percentage: 0, mastered: false, answers: {} };
+      }
+
+      let correct = 0;
+      for (let i = 1; i <= exam.itemCount; i++) {
+        if (exam.answerKey[i] && sub.answers[i] && exam.answerKey[i] === sub.answers[i]) {
+          correct++;
+        }
+      }
+
+      const pct = exam.itemCount > 0 ? (correct / exam.itemCount) * 100 : 0;
+      return {
+        graded: true,
+        score: correct,
+        total: exam.itemCount,
+        percentage: pct,
+        mastered: pct >= 75,
+        answers: sub.answers
+      };
+    }
+
+    function renderGlobalSelectors() {
+      const examSel = document.getElementById('globalExamSelect');
+      const secSel = document.getElementById('globalSectionSelect');
+
+      if (state.exams.length === 0) {
+        examSel.innerHTML = '<option value="">No exams created yet</option>';
+        state.activeExamId = null;
+      } else {
+        if (!state.exams.some((e) => e.id === state.activeExamId)) {
+          state.activeExamId = state.exams[0].id;
+        }
+        examSel.innerHTML = state.exams
+          .map((e) => `<option value="${e.id}" ${e.id === state.activeExamId ? 'selected' : ''}>${escapeHtml(e.title)} (${e.itemCount} items)</option>`)
+          .join('');
+      }
+
+      if (state.sections.length === 0) {
+        secSel.innerHTML = '<option value="">No sections configured yet</option>';
+        state.activeSectionId = null;
+      } else {
+        if (!state.sections.some((s) => s.id === state.activeSectionId)) {
+          state.activeSectionId = state.sections[0].id;
+        }
+        secSel.innerHTML = state.sections
+          .map((s) => `<option value="${s.id}" ${s.id === state.activeSectionId ? 'selected' : ''}>${escapeHtml(s.grade)} — ${escapeHtml(s.name)}</option>`)
+          .join('');
+      }
+
+      const uname = state.currentTeacher?.username || 'Educator';
+      document.getElementById('topbarTeacherLabel').textContent = uname;
+      document.getElementById('sidebarTeacherName').textContent = uname;
+      document.getElementById('sidebarTeacherSub').textContent = `${state.sections.length} assigned section(s)`;
+      document.getElementById('sidebarAvatar').textContent = uname.slice(0, 2).toUpperCase();
+
+      document.getElementById('drawerSectionCount').textContent = String(state.sections.length);
+      document.getElementById('drawerStudentCount').textContent = String(state.students.length);
+      document.getElementById('drawerExamCount').textContent = String(state.exams.length);
+    }
+
+    function renderActiveViewContent() {
+      renderGlobalSelectors();
+      switch (state.activeView) {
+        case 'dashboard':
+          renderDashboard();
+          break;
+        case 'classes':
+          renderClassesView();
+          break;
+        case 'sheets':
+          renderAnswerSheetsCanvas();
+          break;
+        case 'exams':
+          renderExamsView();
+          break;
+        case 'scanner':
+          renderScannerView();
+          break;
+        case 'analysis':
+          renderItemAnalysis();
+          break;
+        case 'reports':
+          break;
+      }
+    }
+
+    /**
+     * VIEW 1: STATISTICAL DASHBOARD & CHARTS
+     */
+    function getDepEdMpsDescriptor(mps) {
+      if (mps >= 96) return 'Mastered (96–100%)';
+      if (mps >= 86) return 'Closely Approximating Mastery (86–95%)';
+      if (mps >= 66) return 'Moving Towards Mastery (66–85%)';
+      if (mps >= 35) return 'Average (35–65%)';
+      if (mps >= 15) return 'Low (15–34%)';
+      return 'Very Low (0–14%)';
+    }
+
+    function renderDashboard() {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const students = section ? getSectionStudents(section.id) : [];
+
+      document.getElementById('dashboardContextBadge').textContent =
+        exam && section
+          ? `${exam.title} • ${section.grade} - ${section.name}`
+          : 'Select or create an Exam & Section to view analytics';
+
+      const gradedResults = [];
+      const allRows = students.map((st) => {
+        const res = exam
+          ? computeStudentResult(exam, section.id, st)
+          : { graded: false, score: 0, total: 0, percentage: 0, mastered: false, answers: {} };
+        if (res.graded) gradedResults.push({ student: st, ...res });
+        return { student: st, ...res };
+      });
+
+      const gradedCount = gradedResults.length;
+      const totalStudents = students.length;
+      const maxItems = exam ? exam.itemCount : 0;
+
+      const meanScore = gradedCount > 0 ? gradedResults.reduce((acc, r) => acc + r.score, 0) / gradedCount : 0;
+      const mps = gradedCount > 0 && maxItems > 0 ? gradedResults.reduce((acc, r) => acc + r.percentage, 0) / gradedCount : 0;
+      const masteryCount = gradedResults.filter((r) => r.mastered).length;
+      const masteryRate = gradedCount > 0 ? (masteryCount / gradedCount) * 100 : 0;
+
+      document.getElementById('kpiMean').textContent = meanScore.toFixed(2);
+      document.getElementById('kpiMeanSub').textContent = `out of ${maxItems} items`;
+      document.getElementById('kpiMps').textContent = `${mps.toFixed(1)}%`;
+      document.getElementById('kpiMpsSub').textContent =
+        gradedCount > 0 ? getDepEdMpsDescriptor(mps) : 'Awaiting graded submissions';
+      document.getElementById('kpiMasteryCount').textContent = String(masteryCount);
+      document.getElementById('kpiMasterySub').textContent = `${masteryRate.toFixed(1)}% of graded students`;
+      document.getElementById('kpiGradedRatio').textContent = `${gradedCount} / ${totalStudents}`;
+
+      // Gender-disaggregated Male & Female calculations
+      const computeGenderBucket = (genderLabel) => {
+        const bucket = gradedResults.filter((r) => (r.student.gender || '').toLowerCase() === genderLabel.toLowerCase());
+        const count = bucket.length;
+        const gMean = count > 0 ? bucket.reduce((acc, r) => acc + r.score, 0) / count : 0;
+        const gMps = count > 0 ? bucket.reduce((acc, r) => acc + r.percentage, 0) / count : 0;
+        const gMastered = bucket.filter((r) => r.mastered).length;
+        const gMasteryPct = count > 0 ? (gMastered / count) * 100 : 0;
+        return { count, gMean, gMps, gMastered, gMasteryPct };
+      };
+
+      const maleStats = computeGenderBucket('Male');
+      const femaleStats = computeGenderBucket('Female');
+
+      const maleStatsEl = document.getElementById('kpiMaleStats');
+      const maleMasteryEl = document.getElementById('kpiMaleMastery');
+      if (maleStatsEl && maleMasteryEl) {
+        maleStatsEl.textContent = `Mean: ${maleStats.gMean.toFixed(2)} • MPS: ${maleStats.gMps.toFixed(1)}%`;
+        maleMasteryEl.textContent = `75% Mastery: ${maleStats.gMastered} / ${maleStats.count} (${maleStats.gMasteryPct.toFixed(1)}%)`;
+      }
+
+      const femaleStatsEl = document.getElementById('kpiFemaleStats');
+      const femaleMasteryEl = document.getElementById('kpiFemaleMastery');
+      if (femaleStatsEl && femaleMasteryEl) {
+        femaleStatsEl.textContent = `Mean: ${femaleStats.gMean.toFixed(2)} • MPS: ${femaleStats.gMps.toFixed(1)}%`;
+        femaleMasteryEl.textContent = `75% Mastery: ${femaleStats.gMastered} / ${femaleStats.count} (${femaleStats.gMasteryPct.toFixed(1)}%)`;
+      }
+
+      const query = (document.getElementById('dashboardSearchInput').value || '').trim().toLowerCase();
+      const filteredRows = allRows.filter(
+        (r) =>
+          !query ||
+          r.student.name.toLowerCase().includes(query) ||
+          r.student.studentCode.toLowerCase().includes(query)
+      );
+
+      const tbody = document.getElementById('dashboardScoresBody');
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 px-4 text-center text-slate-400 dark:text-slate-500 text-sm">
+              ${students.length === 0 ? 'No students in this section yet. Add students in Classes & Students.' : 'No matching students found.'}
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = filteredRows
+          .map((row) => {
+            const masteryBadge = !row.graded
+              ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">Ungraded</span>'
+              : row.mastered
+              ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Mastered (≥75%)</span>'
+              : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Below 75%</span>';
+
+            return `
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" onclick="openStudentDetailModal('${row.student.id}')">
+                <td class="py-3 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">${escapeHtml(row.student.studentCode)}</td>
+                <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">${escapeHtml(row.student.name)}</td>
+                <td class="py-3 px-4">${row.graded ? `${row.score} / ${row.total}` : '—'}</td>
+                <td class="py-3 px-4 font-semibold">${row.graded ? `${row.percentage.toFixed(1)}%` : '—'}</td>
+                <td class="py-3 px-4">${masteryBadge}</td>
+                <td class="py-3 px-4 text-right">
+                  <button type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Inspect</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      renderCharts(gradedResults, masteryCount, Math.max(0, gradedCount - masteryCount));
+    }
+
+    function renderCharts(gradedResults = [], masteredCount = 0, nonMasteredCount = 0) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const tickColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+      const barCanvas = document.getElementById('scoreBarChart');
+      const doughnutCanvas = document.getElementById('masteryDoughnutChart');
+
+      if (barCanvas && typeof Chart !== 'undefined') {
+        if (scoreBarChartInstance) scoreBarChartInstance.destroy();
+        const labels = gradedResults.map((r) => r.student.name);
+        const dataVals = gradedResults.map((r) => Number(r.percentage.toFixed(1)));
+
+        scoreBarChartInstance = new Chart(barCanvas, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Score (%)',
+                data: dataVals,
+                backgroundColor: dataVals.map((v) => (v >= 75 ? 'rgba(16, 185, 129, 0.78)' : 'rgba(99, 102, 241, 0.78)')),
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { color: tickColor }, grid: { color: gridColor } },
+              x: { ticks: { color: tickColor }, grid: { display: false } }
+            },
+            plugins: { legend: { labels: { color: tickColor } } }
+          }
+        });
+      }
+
+      if (doughnutCanvas && typeof Chart !== 'undefined') {
+        if (masteryDoughnutChartInstance) masteryDoughnutChartInstance.destroy();
+        const hasData = masteredCount + nonMasteredCount > 0;
+        masteryDoughnutChartInstance = new Chart(doughnutCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: ['Mastered (≥75%)', 'Below 75%'],
+            datasets: [
+              {
+                data: hasData ? [masteredCount, nonMasteredCount] : [0, 0],
+                backgroundColor: ['#10b981', '#f59e0b'],
+                borderWidth: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: tickColor } } }
+          }
+        });
+      }
+    }
+
+    function openStudentDetailModal(studentId) {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+
+      const modal = document.getElementById('studentDetailModal');
+      document.getElementById('detailStudentTitle').textContent = `${student.name} (${student.studentCode})`;
+
+      if (!exam || !section) {
+        document.getElementById('detailStudentMeta').textContent = 'No active exam or section selected.';
+        document.getElementById('detailStudentItems').innerHTML = '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        return;
+      }
+
+      const res = computeStudentResult(exam, section.id, student);
+      document.getElementById('detailStudentMeta').textContent = res.graded
+        ? `${exam.title} • Score: ${res.score}/${res.total} (${res.percentage.toFixed(1)}%) • ${res.mastered ? '75% Mastered' : 'Below 75%'}`
+        : `${exam.title} • No scanned submission recorded yet.`;
+
+      document.getElementById('detailStudentItems').innerHTML = Array.from({ length: exam.itemCount }, (_, idx) => {
+        const num = idx + 1;
+        const keyAns = exam.answerKey[num] || '—';
+        const stuAns = res.answers[num] || '—';
+        const isCorrect = res.graded && exam.answerKey[num] && stuAns === exam.answerKey[num];
+        const cardClass = !res.graded
+          ? 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'
+          : isCorrect
+          ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40'
+          : 'border-rose-300 dark:border-rose-700 bg-rose-50/70 dark:bg-rose-950/40';
+
+        return `
+          <div class="p-2.5 rounded-xl border ${cardClass} text-xs">
+            <div class="font-bold text-slate-800 dark:text-slate-100">Item ${num}</div>
+            <div class="mt-1 text-slate-600 dark:text-slate-300">Ans: <span class="font-bold">${stuAns}</span></div>
+            <div class="text-slate-400 dark:text-slate-500">Key: ${keyAns}</div>
+          </div>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    /**
+     * VIEW 2: CLASSES & STUDENTS
+     */
+    function renderClassesView() {
+      const sectionsContainer = document.getElementById('sectionsListContainer');
+      if (state.sections.length === 0) {
+        sectionsContainer.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500 py-2">No sections created yet.</p>';
+      } else {
+        sectionsContainer.innerHTML = state.sections
+          .map((sec) => {
+            const count = getSectionStudents(sec.id).length;
+            return `
+              <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-xs">
+                <div>
+                  <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(sec.grade)} — ${escapeHtml(sec.name)}</span>
+                  <span class="ml-2 text-slate-500 dark:text-slate-400">(${count} students)</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="deleteSection('${sec.id}')"
+                  class="px-2.5 py-1 rounded-lg font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      renderSpreadsheetGrid();
+      renderSectionRosterTable();
+    }
+
+    function deleteSection(sectionId) {
+      state.sections = state.sections.filter((s) => s.id !== sectionId);
+      state.students = state.students.filter((st) => st.sectionId !== sectionId);
+      state.teachers.forEach((t) => {
+        if (Array.isArray(t.sectionIds)) {
+          t.sectionIds = t.sectionIds.filter((id) => id !== sectionId);
+        }
+      });
+      if (state.activeSectionId === sectionId) {
+        state.activeSectionId = state.sections[0]?.id || null;
+      }
+      persistRosterChange();
+      renderActiveViewContent();
+      showToast('Section and its roster removed.', 'info');
+    }
+
+    function renderSpreadsheetGrid() {
+      const tbody = document.getElementById('rosterSpreadsheetBody');
+      if (!tbody) return;
+      tbody.innerHTML = state.spreadsheetRows
+        .map((row, idx) => {
+          const normalizedGender = normalizeGenderValue(row.gender);
+          const evalState = evaluateSpreadsheetRowState(row);
+          return `
+          <tr>
+            <td class="py-1.5 px-3 text-center text-xs text-slate-400 border-r border-slate-200 dark:border-slate-800">${idx + 1}</td>
+            <td class="p-1 border-r border-slate-200 dark:border-slate-800">
+              <input
+                type="text"
+                data-grid-code="${idx}"
+                value="${escapeAttr(row.code)}"
+                placeholder="ID / LRN"
+                oninput="handleGridFieldInput(${idx}, 'code', this.value)"
+                onpaste="handleGridPaste(event, ${idx}, 'code')"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/50 dark:focus:bg-slate-800 focus:outline-none text-xs"
+              />
+            </td>
+            <td class="p-1 border-r border-slate-200 dark:border-slate-800">
+              <input
+                type="text"
+                data-grid-name="${idx}"
+                value="${escapeAttr(row.name)}"
+                placeholder="Student Name"
+                oninput="handleGridFieldInput(${idx}, 'name', this.value)"
+                onpaste="handleGridPaste(event, ${idx}, 'name')"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-transparent focus:bg-indigo-50/50 dark:focus:bg-slate-800 focus:outline-none text-xs"
+              />
+            </td>
+            <td class="p-1 border-r border-slate-200 dark:border-slate-800">
+              <select
+                aria-label="Gender for row ${idx + 1}"
+                data-grid-gender="${idx}"
+                onchange="handleGridFieldInput(${idx}, 'gender', this.value)"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-medium"
+              >
+                <option value="" ${!normalizedGender ? 'selected' : ''}>Select Gender...</option>
+                <option value="Male" ${normalizedGender === 'Male' ? 'selected' : ''}>Male</option>
+                <option value="Female" ${normalizedGender === 'Female' ? 'selected' : ''}>Female</option>
+              </select>
+            </td>
+            <td class="py-1.5 px-3 text-center border-r border-slate-200 dark:border-slate-800">
+              <span data-row-badge="${idx}" class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${evalState.badgeClass}">
+                ${evalState.badgeText}
+              </span>
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <button
+                type="button"
+                onclick="removeGridRow(${idx})"
+                class="text-xs font-semibold text-rose-500 hover:text-rose-700"
+              >
+                ✕
+              </button>
+            </td>
+          </tr>
+        `;
+        })
+        .join('');
+    }
+
+    function handleGridPaste(event, startRowIdx, startField) {
+      const clipboardData = event.clipboardData || window.clipboardData;
+      if (!clipboardData) return;
+      const text = clipboardData.getData('text');
+      if (!text || (!text.includes('\t') && !text.includes('\n'))) return;
+
+      event.preventDefault();
+      let lines = text
+        .split(/\r?\n/)
+        .map((line) => line.split('\t').map((c) => c.trim()))
+        .filter((cols) => cols.some((c) => c !== ''));
+
+      if (lines.length > 0 && isLikelyHeaderRow(lines[0])) {
+        lines = lines.slice(1);
+      }
+
+      let detectedGenderCount = 0;
+
+      lines.forEach((cols, rOffset) => {
+        const targetIdx = startRowIdx + rOffset;
+        while (state.spreadsheetRows.length <= targetIdx) {
+          state.spreadsheetRows.push({ code: '', name: '', gender: '' });
+        }
+
+        let detectedGender = '';
+        let genderColIndex = -1;
+
+        for (let c = cols.length - 1; c >= 0; c--) {
+          const parsed = normalizeGenderValue(cols[c]);
+          if (parsed) {
+            detectedGender = parsed;
+            genderColIndex = c;
+            break;
+          }
+        }
+
+        if (!detectedGender) {
+          const joinedLower = cols.join(' ').toLowerCase();
+          if (/\b(female|girl|babae)\b/.test(joinedLower) || /\(\s*f\s*\)/.test(joinedLower)) {
+            detectedGender = 'Female';
+          } else if (/\b(male|boy|lalaki)\b/.test(joinedLower) || /\(\s*m\s*\)/.test(joinedLower)) {
+            detectedGender = 'Male';
+          }
+        }
+
+        const nonGenderCols = cols.filter((_, idx) => idx !== genderColIndex);
+
+        if (startField === 'code') {
+          if (nonGenderCols[0] !== undefined) state.spreadsheetRows[targetIdx].code = nonGenderCols[0];
+          if (nonGenderCols[1] !== undefined) state.spreadsheetRows[targetIdx].name = nonGenderCols[1];
+        } else if (startField === 'name') {
+          if (nonGenderCols[0] !== undefined) state.spreadsheetRows[targetIdx].name = nonGenderCols[0];
+        }
+
+        if (detectedGender) {
+          state.spreadsheetRows[targetIdx].gender = detectedGender;
+          detectedGenderCount++;
+        }
+      });
+
+      renderSpreadsheetGrid();
+      const missingCount = lines.length - detectedGenderCount;
+      if (lines.length === 0) {
+        showToast('Skipped header row; no student rows found.', 'info');
+      } else if (missingCount > 0) {
+        showToast(
+          `Pasted ${lines.length} row(s) — auto-detected gender for ${detectedGenderCount}. Select Male/Female for ${missingCount} remaining row(s).`,
+          'info'
+        );
+      } else {
+        showToast(`Pasted ${lines.length} row(s) and automatically detected Male/Female gender for all rows.`, 'success');
+      }
+    }
+
+    function removeGridRow(idx) {
+      if (state.spreadsheetRows.length <= 1) {
+        state.spreadsheetRows = [{ code: '', name: '', gender: '' }];
+      } else {
+        state.spreadsheetRows.splice(idx, 1);
+      }
+      renderSpreadsheetGrid();
+    }
+
+    function handleGridFieldInput(idx, field, value) {
+      if (!state.spreadsheetRows[idx]) return;
+      state.spreadsheetRows[idx][field] = value;
+
+      if (field === 'name' && !normalizeGenderValue(state.spreadsheetRows[idx].gender)) {
+        const lower = String(value || '').toLowerCase();
+        if (/\b(female|girl|babae)\b/.test(lower) || /\(\s*f\s*\)/.test(lower)) {
+          state.spreadsheetRows[idx].gender = 'Female';
+          renderSpreadsheetGrid();
+          return;
+        }
+        if (/\b(male|boy|lalaki)\b/.test(lower) || /\(\s*m\s*\)/.test(lower)) {
+          state.spreadsheetRows[idx].gender = 'Male';
+          renderSpreadsheetGrid();
+          return;
+        }
+      }
+
+      const evalState = evaluateSpreadsheetRowState(state.spreadsheetRows[idx]);
+      const badge = document.querySelector(`[data-row-badge="${idx}"]`);
+      if (badge) {
+        badge.textContent = evalState.badgeText;
+        badge.className = `inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${evalState.badgeClass}`;
+      }
+    }
+
+    function importSpreadsheetRowsToClass() {
+      let section = getActiveSection();
+      if (!section && state.sections.length > 0) {
+        state.activeSectionId = state.sections[0].id;
+        section = getActiveSection();
+        saveState(false);
+      }
+      if (!section) {
+        showToast('Create or select a section first.', 'error');
+        return;
+      }
+
+      const remaining = [];
+      let importedCount = 0;
+      let missingGenderCount = 0;
+      let incompleteCount = 0;
+
+      state.spreadsheetRows.forEach((row, idx) => {
+        const codeInput = document.querySelector(`[data-grid-code="${idx}"]`);
+        const nameInput = document.querySelector(`[data-grid-name="${idx}"]`);
+        const genderSelect = document.querySelector(`[data-grid-gender="${idx}"]`);
+        if (codeInput) row.code = codeInput.value;
+        if (nameInput) row.name = nameInput.value;
+        if (genderSelect) row.gender = genderSelect.value;
+      });
+
+      state.spreadsheetRows.forEach((row) => {
+        const evalState = evaluateSpreadsheetRowState(row);
+        if (evalState.status === 'empty') {
+          remaining.push({ code: '', name: '', gender: '' });
+          return;
+        }
+        if (!evalState.valid) {
+          if (evalState.status === 'missing_gender') missingGenderCount++;
+          else incompleteCount++;
+          remaining.push({
+            code: String(row.code ?? '').trim(),
+            name: String(row.name ?? '').trim(),
+            gender: evalState.gender || ''
+          });
+          return;
+        }
+
+        state.students.push({
+          id: uid('stu'),
+          studentCode: String(row.code).trim(),
+          name: String(row.name).trim(),
+          gender: evalState.gender,
+          sectionId: section.id
+        });
+        importedCount++;
+      });
+
+      while (remaining.length < 5) {
+        remaining.push({ code: '', name: '', gender: '' });
+      }
+      state.spreadsheetRows = remaining;
+
+      if (importedCount === 0) {
+        renderSpreadsheetGrid();
+        if (missingGenderCount > 0) {
+          showToast(
+            `Select Male or Female gender for ${missingGenderCount} student row(s) before importing.`,
+            'error'
+          );
+        } else if (incompleteCount > 0) {
+          showToast('Each row requires Student ID, Student Name, and Gender (Male/Female).', 'error');
+        } else {
+          showToast('Enter or paste student rows into the spreadsheet grid first.', 'error');
+        }
+        return;
+      }
+
+      persistRosterChange();
+      renderActiveViewContent();
+      showToast(`Imported ${importedCount} student(s) into ${section.grade} — ${section.name}.`, 'success');
+    }
+
+    function renderSectionRosterTable() {
+      const section = getActiveSection();
+      const tbody = document.getElementById('sectionRosterBody');
+      const subtitle = document.getElementById('rosterTableSubtitle');
+      if (!tbody || !subtitle) return;
+
+      if (!section) {
+        subtitle.textContent = 'Select or create a section to view students';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 px-4 text-center text-slate-400 text-sm">No active section selected.</td></tr>';
+        return;
+      }
+
+      const roster = getSectionStudents(section.id);
+      subtitle.textContent = `${roster.length} student(s) in ${section.grade} — ${section.name}`;
+
+      if (roster.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 px-4 text-center text-slate-400 text-sm">No students enrolled in this section yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = roster
+        .map(
+          (st, idx) => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td>
+            <td class="py-3 px-4 font-mono text-xs font-bold text-slate-700 dark:text-slate-200">${escapeHtml(st.studentCode)}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">${escapeHtml(st.name)}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${
+                st.gender === 'Female'
+                  ? 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300'
+                  : 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300'
+              }">${escapeHtml(st.gender || 'Male')}</span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button
+                type="button"
+                onclick="deleteStudent('${st.id}')"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60"
+              >
+                Remove
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    function deleteStudent(studentId) {
+      state.students = state.students.filter((st) => st.id !== studentId);
+      persistRosterChange();
+      renderActiveViewContent();
+      showToast('Student removed from roster.', 'info');
+    }
+
+    function normalizeGenderValue(val) {
+      const clean = String(val ?? '').trim().toLowerCase();
+      if (!clean) return '';
+      if (clean === 'm' || clean === 'male' || clean === 'boy' || clean === 'lalaki') return 'Male';
+      if (clean === 'f' || clean === 'female' || clean === 'girl' || clean === 'babae') return 'Female';
+      return '';
+    }
+
+    function isLikelyHeaderRow(cols) {
+      const joined = cols.join(' ').toLowerCase();
+      return (
+        (joined.includes('student') && (joined.includes('name') || joined.includes('id') || joined.includes('lrn'))) ||
+        (joined.includes('lrn') && joined.includes('name'))
+      );
+    }
+
+    function evaluateSpreadsheetRowState(row) {
+      const code = String(row?.code ?? '').trim();
+      const name = String(row?.name ?? '').trim();
+      const gender = normalizeGenderValue(row?.gender ?? '');
+
+      if (!code && !name && !gender) {
+        return { valid: false, status: 'empty', gender: '', badgeText: 'Empty', badgeClass: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' };
+      }
+      if (!code || !name) {
+        return { valid: false, status: 'incomplete', gender, badgeText: 'Missing ID/Name', badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' };
+      }
+      if (!gender) {
+        return { valid: false, status: 'missing_gender', gender: '', badgeText: 'Select Gender', badgeClass: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' };
+      }
+      return { valid: true, status: 'valid', gender, badgeText: 'Ready', badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' };
+    }
+
+    /**
+     * VIEW 3: ANSWER SHEETS (4-UP A4 CANVAS + QR + PNG/PDF EXPORT)
+     */
+    function drawOmrQrBox(ctx, payloadText, x, y, boxW, boxH, formLabel) {
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, boxW, boxH);
+
+      const qrPad = 6;
+      const qrSize = Math.min(boxW - qrPad * 2, boxH - 22);
+      const qrX = x + (boxW - qrSize) / 2;
+      const qrY = y + qrPad;
+
+      let drewQr = false;
+      const qrContainer = document.getElementById('hiddenOmrQrBuffer');
+      if (qrContainer && typeof QRCode !== 'undefined') {
+        try {
+          qrContainer.innerHTML = '';
+          new QRCode(qrContainer, {
+            text: payloadText,
+            width: Math.round(qrSize * 2),
+            height: Math.round(qrSize * 2),
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          const qrCanvas = qrContainer.querySelector('canvas');
+          if (qrCanvas) {
+            ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
+            drewQr = true;
+          }
+        } catch (err) {
+          drewQr = false;
+        }
+      }
+
+      if (!drewQr) {
+        // Deterministic fallback matrix if QRCode script is offline
+        const cells = 17;
+        const cell = qrSize / cells;
+        let hash = 2166136261;
+        for (let i = 0; i < payloadText.length; i++) {
+          hash ^= payloadText.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < cells; r++) {
+          for (let c = 0; c < cells; c++) {
+            const inFinder =
+              (r < 5 && c < 5) ||
+              (r < 5 && c >= cells - 5) ||
+              (r >= cells - 5 && c < 5);
+            const finderBit =
+              inFinder &&
+              (r === 0 || r === 4 || c === 0 || c === 4 ||
+               r === cells - 1 || r === cells - 5 || c === cells - 1 || c === cells - 5 ||
+               (r >= 1 && r <= 3 && c >= 1 && c <= 3 && (r === 2 || c === 2)));
+            const bit = inFinder ? finderBit : (((hash >>> ((r * 7 + c * 13) % 24)) ^ (r * 3 + c)) & 1) === 1;
+            if (bit) {
+              ctx.fillRect(qrX + c * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '700 8.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(formLabel, x + boxW / 2, y + boxH - 5);
+      ctx.restore();
+    }
+
+    function drawSingleOmrSlot(ctx, x, y, w, h, exam, section, student) {
+      const itemCount = exam ? Number(exam.itemCount) : 20;
+      const scanDigits = student
+        ? String(student.studentCode || '').replace(/\D/g, '').slice(-4).padStart(4, '0').split('')
+        : ['', '', '', ''];
+
+      ctx.save();
+
+      // Outer subtle card border
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, w, h);
+
+      // 4 Solid Black Corner Registration Squares
+      const marker = 20;
+      const mPad = 14;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(x + mPad, y + mPad, marker, marker);
+      ctx.fillRect(x + w - mPad - marker, y + mPad, marker, marker);
+      ctx.fillRect(x + mPad, y + h - mPad - marker, marker, marker);
+      ctx.fillRect(x + w - mPad - marker, y + h - mPad - marker, marker, marker);
+
+      // Top Header Title & Subtitle
+      const headerLeft = x + mPad + marker + 12;
+      const examTitle = (exam ? exam.title : '1ST QUARTER ASSESSMENT').toUpperCase();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 17px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('EDUGRADE OMR ANSWER SHEET', headerLeft, y + mPad + 16, w - (marker * 2 + mPad * 2 + 24));
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 10.5px Inter, sans-serif';
+      ctx.fillText(`${examTitle}  •  ${itemCount}-ITEM FORM`, headerLeft, y + mPad + 33, w - (marker * 2 + mPad * 2 + 24));
+
+      // Header Block Geometry: Left Info Boxes | Center SCAN ID CODE (0-9) | Right QR Code Box
+      const blockTop = y + mPad + 44;
+      const blockHeight = 206;
+      const rightPad = x + w - mPad;
+      const qrBoxW = 78;
+      const qrBoxH = 92;
+      const qrBoxX = rightPad - qrBoxW;
+      const qrBoxY = blockTop - 6;
+
+      const idBoxW = 96;
+      const idBoxH = blockHeight;
+      const idBoxX = qrBoxX - 10 - idBoxW;
+      const idBoxY = blockTop;
+
+      const leftColX = headerLeft;
+      const leftColW = idBoxX - 10 - leftColX;
+
+      // 1. STUDENT NAME (HANDWRITTEN) Box with notched top label
+      const nameBoxY = blockTop + 4;
+      const nameBoxH = 66;
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(leftColX, nameBoxY, leftColW, nameBoxH);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(leftColX + 6, nameBoxY - 6, 136, 12);
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 8.5px Inter, sans-serif';
+      ctx.fillText('STUDENT NAME (HANDWRITTEN)', leftColX + 9, nameBoxY + 3);
+
+      if (student) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText(student.name.toUpperCase(), leftColX + 12, nameBoxY + 40, leftColW - 24);
+      }
+
+      // 2. STUDENT ID & SECTION Box
+      const metaBoxY = nameBoxY + nameBoxH + 10;
+      const metaBoxH = 44;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(leftColX, metaBoxY, leftColW, metaBoxH);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '700 9px Inter, sans-serif';
+      const idLabel = student ? `STUDENT ID: ${student.studentCode}` : 'STUDENT ID: ______________';
+      const secText = section ? `${section.grade} - ${section.name}` : '______________';
+      const secLabel = `SECTION: ${secText}`;
+      const halfW = leftColW / 2;
+      ctx.fillText(idLabel, leftColX + 10, metaBoxY + 26, halfW - 14);
+      ctx.fillText(secLabel, leftColX + halfW + 4, metaBoxY + 26, halfW - 14);
+
+      // 3. INSTRUCTIONS Box
+      const instBoxY = metaBoxY + metaBoxH + 10;
+      const instBoxH = blockTop + blockHeight - instBoxY;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(leftColX, instBoxY, leftColW, instBoxH);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(leftColX, instBoxY, leftColW, instBoxH);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 8.5px Inter, sans-serif';
+      ctx.fillText('INSTRUCTIONS: Shade bubbles completely with dark pen or #2 pencil.', leftColX + 10, instBoxY + 20, leftColW - 20);
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 8.5px Inter, sans-serif';
+      ctx.fillText('Keep the 4 black corner squares unobstructed when scanning.', leftColX + 10, instBoxY + 35, leftColW - 20);
+
+      // 4. Center SCAN ID CODE (4 Columns x 0-9 Digit Bubbles)
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(idBoxX, idBoxY, idBoxW, idBoxH);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 8.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SCAN ID CODE', idBoxX + idBoxW / 2, idBoxY + 13);
+
+      const digitCols = 4;
+      const sqSize = 14;
+      const colSpacing = (idBoxW - 16) / digitCols;
+      const sqY = idBoxY + 18;
+      const bubbleStartY = sqY + sqSize + 11;
+      const bubbleStepY = (idBoxH - (bubbleStartY - idBoxY) - 6) / 10;
+      const idBubbleR = Math.min(5.6, bubbleStepY * 0.42);
+
+      for (let c = 0; c < digitCols; c++) {
+        const colCenterX = idBoxX + 8 + colSpacing * (c + 0.5);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(colCenterX - sqSize / 2, sqY, sqSize, sqSize);
+        if (scanDigits[c]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 9.5px Inter, sans-serif';
+          ctx.fillText(scanDigits[c], colCenterX, sqY + 10.5);
+        }
+
+        for (let d = 0; d <= 9; d++) {
+          const by = bubbleStartY + d * bubbleStepY;
+          const isFilled = scanDigits[c] !== '' && Number(scanDigits[c]) === d;
+          ctx.beginPath();
+          ctx.arc(colCenterX, by, idBubbleR, 0, Math.PI * 2);
+          if (isFilled) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 0.95;
+            ctx.stroke();
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 6.5px Inter, sans-serif';
+            ctx.fillText(String(d), colCenterX, by + 2.2);
+          }
+        }
+      }
+
+      // 5. Right QR Code Box
+      const qrPayload = JSON.stringify({
+        sid: student ? student.studentCode : 'BLANK',
+        sec: section ? section.name : '',
+        items: itemCount
+      });
+      drawOmrQrBox(ctx, qrPayload, qrBoxX, qrBoxY, qrBoxW, qrBoxH, `FORM-${itemCount}Q`);
+
+      // Thick Horizontal Divider Line Separating Header & Answer Grid
+      const dividerY = blockTop + blockHeight + 14;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + mPad + 6, dividerY);
+      ctx.lineTo(x + w - mPad - 6, dividerY);
+      ctx.stroke();
+
+      // Answer Bubble Grid Below Divider
+      const cols = itemCount <= 45 ? 2 : 3;
+      const rowsPerCol = Math.ceil(itemCount / cols);
+      const gridTop = dividerY + 22;
+      const gridBottom = y + h - mPad - marker - 10;
+      const gridHeight = Math.max(120, gridBottom - gridTop);
+      const colWidth = (w - mPad * 2 - 24) / cols;
+      const rowStep = Math.min(34, gridHeight / Math.max(1, rowsPerCol));
+      const bubbleR = Math.max(5, Math.min(7.5, (rowStep - 4) / 2, (colWidth - 42) / (CHOICES.length * 2.7)));
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '800 8.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      for (let colIdx = 0; colIdx < cols; colIdx++) {
+        const bx = x + mPad + 16 + colIdx * colWidth;
+        CHOICES.forEach((letter, cIdx) => {
+          const cx = bx + 32 + cIdx * (bubbleR * 2.55);
+          ctx.fillText(letter, cx, gridTop - 7);
+        });
+      }
+
+      for (let q = 1; q <= itemCount; q++) {
+        const colIdx = Math.floor((q - 1) / rowsPerCol);
+        const rowIdx = (q - 1) % rowsPerCol;
+        const bx = x + mPad + 16 + colIdx * colWidth;
+        const by = gridTop + rowIdx * rowStep + bubbleR + 2;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 10.5px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(q).padStart(2, '0'), bx, by + 3.5);
+
+        CHOICES.forEach((letter, cIdx) => {
+          const cx = bx + 32 + cIdx * (bubbleR * 2.55);
+          ctx.beginPath();
+          ctx.arc(cx, by, bubbleR, 0, Math.PI * 2);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          ctx.fillStyle = '#475569';
+          ctx.font = `700 ${Math.max(7, bubbleR * 1.02)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(letter, cx, by + 3);
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function renderAnswerSheetsCanvas() {
+      const canvas = document.getElementById('a4SheetCanvas');
+      if (!canvas) return;
+
+      const mode = document.getElementById('sheetTemplateModeSelect')?.value || 'roster';
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const students = mode === 'blank' ? [] : (section ? getSectionStudents(section.id) : []);
+      const totalPages = mode === 'blank' ? 1 : Math.max(1, Math.ceil(students.length / 4));
+
+      if (state.sheetPage >= totalPages) {
+        state.sheetPage = totalPages - 1;
+      }
+      if (state.sheetPage < 0) {
+        state.sheetPage = 0;
+      }
+
+      const indicatorEl = document.getElementById('sheetPageIndicator');
+      if (indicatorEl) {
+        indicatorEl.textContent = `Page ${state.sheetPage + 1} / ${totalPages}`;
+      }
+
+      const prevBtn = document.getElementById('prevSheetPageBtn');
+      const nextBtn = document.getElementById('nextSheetPageBtn');
+      if (prevBtn) prevBtn.disabled = state.sheetPage <= 0;
+      if (nextBtn) nextBtn.disabled = state.sheetPage >= totalPages - 1;
+
+      renderA4PageToCanvas(canvas, state.sheetPage, exam, section, students);
+    }
+
+    function renderA4PageToCanvas(canvas, pageIndex, exam, section, students) {
+      canvas.width = 1240;
+      canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const pad = 24;
+      const gap = 24;
+      const slotW = (canvas.width - pad * 2 - gap) / 2;
+      const slotH = (canvas.height - pad * 2 - gap) / 2;
+
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 6]);
+      const midX = canvas.width / 2;
+      const midY = canvas.height / 2;
+      ctx.beginPath();
+      ctx.moveTo(midX, 0);
+      ctx.lineTo(midX, canvas.height);
+      ctx.moveTo(0, midY);
+      ctx.lineTo(canvas.width, midY);
+      ctx.stroke();
+      ctx.restore();
+
+      const slots = [
+        { x: pad, y: pad },
+        { x: pad + slotW + gap, y: pad },
+        { x: pad, y: pad + slotH + gap },
+        { x: pad + slotW + gap, y: pad + slotH + gap }
+      ];
+
+      slots.forEach((pos, idx) => {
+        const student = students[pageIndex * 4 + idx] || null;
+        drawSingleOmrSlot(ctx, pos.x, pos.y, slotW, slotH, exam, section, student);
+      });
+    }
+
+    function exportSheetPng() {
+      renderAnswerSheetsCanvas();
+      const canvas = document.getElementById('a4SheetCanvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `EduGrade_OMR_Page_${state.sheetPage + 1}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Exported 4-up OMR Page ${state.sheetPage + 1} as PNG.`, 'success');
+    }
+
+    function exportSheetPdf() {
+      const JsPdfCtor = window.jspdf && window.jspdf.jsPDF;
+      if (!JsPdfCtor) {
+        showToast('PDF library unavailable.', 'error');
+        return;
+      }
+
+      const mode = document.getElementById('sheetTemplateModeSelect')?.value || 'roster';
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const students = mode === 'blank' ? [] : (section ? getSectionStudents(section.id) : []);
+      const totalPages = mode === 'blank' ? 1 : Math.max(1, Math.ceil(students.length / 4));
+
+      const offscreen = document.createElement('canvas');
+      const pdf = new JsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      for (let p = 0; p < totalPages; p++) {
+        if (p > 0) pdf.addPage();
+        renderA4PageToCanvas(offscreen, p, exam, section, students);
+        pdf.addImage(offscreen.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+      }
+
+      pdf.save(`EduGrade_OMR_Sheets_${totalPages}_Pages.pdf`);
+      showToast(`Exported ${totalPages} A4 page(s) as PDF.`, 'success');
+    }
+
+    /**
+     * VIEW 4: EXAM & ANSWER KEYS
+     */
+    function renderExamsView() {
+      const listEl = document.getElementById('examsListContainer');
+      const gridEl = document.getElementById('answerKeyBubblesGrid');
+      const activeExam = getActiveExam();
+
+      if (state.exams.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-2">No exams created yet.</p>';
+      } else {
+        listEl.innerHTML = state.exams
+          .map(
+            (ex) => `
+            <div onclick="selectExam('${ex.id}')" class="flex items-center justify-between px-3 py-2 rounded-xl border cursor-pointer text-xs transition-colors ${
+              activeExam && ex.id === activeExam.id
+                ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/60'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'
+            }">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 dark:text-white truncate">${escapeHtml(ex.title)}</div>
+                <div class="text-slate-500 dark:text-slate-400">${escapeHtml(ex.subject || 'General')} • ${ex.itemCount} items</div>
+              </div>
+              <button type="button" onclick="event.stopPropagation(); requestDeleteExam('${escapeAttr(ex.id)}')" class="text-rose-500 hover:text-rose-700 font-semibold ml-2" aria-label="Delete ${escapeAttr(ex.title)}">✕</button>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      if (!activeExam) {
+        document.getElementById('answerKeyEditorTitle').textContent = 'Answer Key Bubbles (A–E)';
+        document.getElementById('answerKeyEditorSubtitle').textContent = 'Create an exam on the left to configure its answer key';
+        gridEl.innerHTML = '';
+        return;
+      }
+
+      document.getElementById('answerKeyEditorTitle').textContent = `${activeExam.title} — Answer Key`;
+      document.getElementById('answerKeyEditorSubtitle').textContent = `${activeExam.subject || 'General'} • ${activeExam.itemCount} Items`;
+
+      gridEl.innerHTML = Array.from({ length: activeExam.itemCount }, (_, idx) => {
+        const num = idx + 1;
+        const selected = activeExam.answerKey[num] || '';
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <span class="font-mono text-xs font-bold text-slate-700 dark:text-slate-200">Item ${String(num).padStart(2, '0')}</span>
+            <div class="flex items-center gap-1.5">
+              ${CHOICES.map(
+                (choice) => `
+                <button
+                  type="button"
+                  onclick="toggleExamAnswerKey(${num}, '${choice}')"
+                  class="omr-bubble w-7 h-7 rounded-full text-xs font-bold border ${
+                    selected === choice
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                  }"
+                >
+                  ${choice}
+                </button>
+              `
+              ).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectExam(examId) {
+      state.activeExamId = examId;
+      saveState();
+      renderActiveViewContent();
+    }
+
+    function requestDeleteExam(examId) {
+      const exam = state.exams.find((e) => e.id === examId);
+      if (!exam) return;
+
+      pendingDeleteExamId = examId;
+      document.getElementById('deleteExamModalMessage').textContent =
+        `"${exam.title}" and all saved submissions and analytics records for this exam will be permanently deleted.`;
+      const modal = document.getElementById('deleteExamModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('cancelDeleteExamBtn').focus();
+    }
+
+    function closeDeleteExamModal() {
+      pendingDeleteExamId = null;
+      const modal = document.getElementById('deleteExamModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function deleteExam(examId) {
+      state.exams = state.exams.filter((e) => e.id !== examId);
+
+      // Cascade-delete all saved submissions and analytics records for this exam.
+      Object.keys(state.submissions || {}).forEach((key) => {
+        if (key === examId || key.startsWith(`${examId}::`)) {
+          delete state.submissions[key];
+        }
+      });
+
+      if (state.activeExamId === examId) {
+        state.activeExamId = state.exams[0]?.id || null;
+        state.scannerAnswers = {};
+        state.scannerImageUrl = null;
+      }
+      saveState(false);
+      syncStateToCloud(true);
+      renderActiveViewContent();
+      showToast('Exam and all saved exam submissions permanently removed.', 'info');
+    }
+
+    function toggleExamAnswerKey(itemNum, choice) {
+      const exam = getActiveExam();
+      if (!exam) return;
+      exam.answerKey[itemNum] = choice;
+      saveState();
+      renderExamsView();
+    }
+
+    /**
+     * VIEW 5: OMR SCANNER
+     */
+    function renderScannerView() {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const students = section ? getSectionStudents(section.id) : [];
+      const stuSelect = document.getElementById('scannerStudentSelect');
+
+      if (students.length === 0) {
+        stuSelect.innerHTML = '<option value="">No students in active section</option>';
+      } else {
+        stuSelect.innerHTML = students
+          .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.studentCode)})</option>`)
+          .join('');
+      }
+
+      const itemCount = exam ? exam.itemCount : 20;
+      const reviewGrid = document.getElementById('scannerReviewGrid');
+
+      let correct = 0;
+      reviewGrid.innerHTML = Array.from({ length: itemCount }, (_, idx) => {
+        const num = idx + 1;
+        const ans = state.scannerAnswers[num] || '';
+        const key = exam?.answerKey?.[num] || '';
+        if (ans && key && ans === key) correct++;
+
+        return `
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <span class="font-mono text-xs font-bold">#${String(num).padStart(2, '0')}</span>
+            <div class="flex items-center gap-1">
+              ${CHOICES.map(
+                (c) => `
+                <button
+                  type="button"
+                  onclick="setScannerAnswer(${num}, '${c}')"
+                  class="w-6 h-6 rounded-full text-[11px] font-bold border ${
+                    ans === c
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                  }"
+                >
+                  ${c}
+                </button>
+              `
+              ).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const pct = itemCount > 0 ? (correct / itemCount) * 100 : 0;
+      document.getElementById('scannerLiveScore').textContent = `${correct} / ${itemCount}`;
+      document.getElementById('scannerLivePct').textContent = `${pct.toFixed(1)}%`;
+    }
+
+    function setScannerAnswer(itemNum, choice) {
+      state.scannerAnswers[itemNum] = choice;
+      renderScannerView();
+    }
+
+    function detectBubblesFromLoadedSource() {
+      const exam = getActiveExam();
+      if (!exam) {
+        showToast('Create or select an exam first.', 'error');
+        return;
+      }
+
+      const img = document.getElementById('scannerPreviewImg');
+      const canvas = document.getElementById('scannerSheetCanvas');
+      const hasImage = img && !img.classList.contains('hidden') && img.naturalWidth > 0;
+      const hasCanvas = canvas && !canvas.classList.contains('hidden') && canvas.width > 0;
+
+      if (!hasImage && !hasCanvas) {
+        showToast('Capture a sheet with the camera or upload a sheet image first.', 'error');
+        return;
+      }
+
+      const workCanvas = document.createElement('canvas');
+      workCanvas.width = 620;
+      workCanvas.height = 877;
+      const ctx = workCanvas.getContext('2d');
+      ctx.drawImage(hasCanvas ? canvas : img, 0, 0, workCanvas.width, workCanvas.height);
+
+      const imgData = ctx.getImageData(0, 0, workCanvas.width, workCanvas.height).data;
+      const itemCount = exam.itemCount;
+      const cols = itemCount <= 45 ? 2 : 3;
+      const rowsPerCol = Math.ceil(itemCount / cols);
+      const mPad = 14;
+      const marker = 20;
+      const dividerY = mPad + 44 + 206 + 14;
+      const gridTop = dividerY + 22;
+      const gridBottom = workCanvas.height - mPad - marker - 10;
+      const gridHeight = Math.max(120, gridBottom - gridTop);
+      const colWidth = (workCanvas.width - mPad * 2 - 24) / cols;
+      const rowStep = Math.min(34, gridHeight / Math.max(1, rowsPerCol));
+      const bubbleR = Math.max(5, Math.min(7.5, (rowStep - 4) / 2, (colWidth - 42) / (CHOICES.length * 2.7)));
+
+      const sampleDarkness = (cx, cy, r) => {
+        let sum = 0;
+        let count = 0;
+        const sampleR = Math.max(2, r * 0.65);
+        for (let y = Math.max(0, Math.floor(cy - sampleR)); y <= Math.min(workCanvas.height - 1, Math.ceil(cy + sampleR)); y++) {
+          for (let x = Math.max(0, Math.floor(cx - sampleR)); x <= Math.min(workCanvas.width - 1, Math.ceil(cx + sampleR)); x++) {
+            if ((x - cx) ** 2 + (y - cy) ** 2 <= sampleR ** 2) {
+              const i = (y * workCanvas.width + x) * 4;
+              const luma = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+              sum += 255 - luma;
+              count++;
+            }
+          }
+        }
+        return count > 0 ? sum / count : 0;
+      };
+
+      const detected = {};
+      for (let q = 1; q <= itemCount; q++) {
+        const colIdx = Math.floor((q - 1) / rowsPerCol);
+        const rowIdx = (q - 1) % rowsPerCol;
+        const bx = mPad + 16 + colIdx * colWidth;
+        const by = gridTop + rowIdx * rowStep + bubbleR + 2;
+
+        let bestChoice = '';
+        let bestScore = 45;
+        CHOICES.forEach((letter, cIdx) => {
+          const cx = bx + 32 + cIdx * (bubbleR * 2.55);
+          const darkness = sampleDarkness(cx, by, bubbleR);
+          if (darkness > bestScore) {
+            bestScore = darkness;
+            bestChoice = letter;
+          }
+        });
+        if (bestChoice) detected[q] = bestChoice;
+      }
+
+      state.scannerAnswers = detected;
+      renderScannerView();
+      showToast('Bubble detection completed for the loaded sheet.', 'success');
+    }
+
+    /**
+     * VIEW 6: ITEM ANALYSIS
+     */
+    function renderItemAnalysis() {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const tbody = document.getElementById('itemAnalysisBody');
+      const chartCanvas = document.getElementById('itemErrorChart');
+
+      if (!exam || !section) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400 text-sm">Select an exam and section to view item analysis.</td></tr>';
+        return;
+      }
+
+      const students = getSectionStudents(section.id);
+      const graded = students
+        .map((s) => computeStudentResult(exam, section.id, s))
+        .filter((r) => r.graded);
+
+      const labels = [];
+      const correctCounts = [];
+      const rowsHtml = [];
+
+      for (let i = 1; i <= exam.itemCount; i++) {
+        const key = exam.answerKey[i] || '—';
+        let correctCnt = 0;
+        let errorCnt = 0;
+
+        graded.forEach((res) => {
+          if (exam.answerKey[i] && res.answers[i] === exam.answerKey[i]) correctCnt++;
+          else errorCnt++;
+        });
+
+        const totalGraded = graded.length;
+        const diffPct = totalGraded > 0 ? (correctCnt / totalGraded) * 100 : 0;
+        let classification = 'No Data';
+        if (totalGraded > 0) {
+          if (diffPct >= 75) classification = 'Mastered (Easy)';
+          else if (diffPct >= 50) classification = 'Moderate';
+          else classification = 'Least Learned (Difficult)';
+        }
+
+        labels.push(`#${i}`);
+        correctCounts.push(correctCnt);
+
+        rowsHtml.push(`
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-3 px-4 font-mono text-xs font-bold">Item ${String(i).padStart(2, '0')}</td>
+            <td class="py-3 px-4 font-bold text-indigo-600 dark:text-indigo-400">${key}</td>
+            <td class="py-3 px-4 text-emerald-600 dark:text-emerald-400 font-semibold">${correctCnt}</td>
+            <td class="py-3 px-4 text-rose-600 dark:text-rose-400 font-semibold">${errorCnt}</td>
+            <td class="py-3 px-4">${totalGraded > 0 ? `${diffPct.toFixed(1)}%` : '—'}</td>
+            <td class="py-3 px-4 text-xs font-semibold">${classification}</td>
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rowsHtml.join('');
+
+      if (chartCanvas && typeof Chart !== 'undefined') {
+        if (itemErrorChartInstance) itemErrorChartInstance.destroy();
+        const isDark = document.documentElement.classList.contains('dark');
+        const tickColor = isDark ? '#94a3b8' : '#475569';
+        itemErrorChartInstance = new Chart(chartCanvas, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Correct Responses',
+                data: correctCounts,
+                backgroundColor: 'rgba(16, 185, 129, 0.78)',
+                borderRadius: 5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: tickColor } },
+              x: { ticks: { color: tickColor } }
+            },
+            plugins: { legend: { labels: { color: tickColor } } }
+          }
+        });
+      }
+    }
+
+    /**
+     * VIEW 7: REPORTS (CSV & PDF EXPORTERS)
+     */
+    function downloadCsvFile(filename, rows) {
+      const csvContent = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`Downloaded ${filename}`, 'success');
+    }
+
+    function exportScoresCsv() {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      if (!exam || !section) {
+        showToast('Select an exam and section first.', 'error');
+        return;
+      }
+      const students = getSectionStudents(section.id);
+      const rows = [['Student ID', 'Student Name', 'Gender', 'Raw Score', 'Total Items', 'Percentage', '75% Mastery']];
+      students.forEach((s) => {
+        const res = computeStudentResult(exam, section.id, s);
+        rows.push([
+          s.studentCode,
+          s.name,
+          s.gender || '',
+          res.graded ? res.score : '',
+          exam.itemCount,
+          res.graded ? `${res.percentage.toFixed(1)}%` : '',
+          res.graded ? (res.mastered ? 'Mastered' : 'Below 75%') : 'Ungraded'
+        ]);
+      });
+      downloadCsvFile(`${exam.title.replace(/\s+/g, '_')}_Scores.csv`, rows);
+    }
+
+    function exportItemsCsv() {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      if (!exam || !section) {
+        showToast('Select an exam and section first.', 'error');
+        return;
+      }
+      const students = getSectionStudents(section.id);
+      const graded = students.map((s) => computeStudentResult(exam, section.id, s)).filter((r) => r.graded);
+      const rows = [['Item #', 'Answer Key', 'Correct Count', 'Error Count', 'Difficulty (% Correct)']];
+      for (let i = 1; i <= exam.itemCount; i++) {
+        let correctCnt = 0;
+        graded.forEach((r) => {
+          if (exam.answerKey[i] && r.answers[i] === exam.answerKey[i]) correctCnt++;
+        });
+        const errCnt = graded.length - correctCnt;
+        const pct = graded.length > 0 ? ((correctCnt / graded.length) * 100).toFixed(1) + '%' : '0.0%';
+        rows.push([i, exam.answerKey[i] || '', correctCnt, errCnt, pct]);
+      }
+      downloadCsvFile(`${exam.title.replace(/\s+/g, '_')}_Item_Analysis.csv`, rows);
+    }
+
+    function exportSummaryPdf() {
+      const exam = getActiveExam();
+      const section = getActiveSection();
+      const JsPdfCtor = window.jspdf && window.jspdf.jsPDF;
+      if (!exam || !section || !JsPdfCtor) {
+        showToast('Select an exam and section first.', 'error');
+        return;
+      }
+      const students = getSectionStudents(section.id);
+      const pdf = new JsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.setFontSize(16);
+      pdf.text('EduGrade OMR — Assessment Summary Report', 14, 18);
+      pdf.setFontSize(11);
+      pdf.text(`Teacher: ${state.currentTeacher?.username || 'Educator'}`, 14, 26);
+      pdf.text(`Exam: ${exam.title} | Section: ${section.grade} - ${section.name}`, 14, 33);
+
+      let y = 44;
+      students.forEach((s, idx) => {
+        const res = computeStudentResult(exam, section.id, s);
+        const line = `${idx + 1}. ${s.name} (${s.studentCode}) — ${
+          res.graded ? `${res.score}/${res.total} (${res.percentage.toFixed(1)}%)` : 'Ungraded'
+        }`;
+        pdf.text(line, 14, y);
+        y += 6.5;
+        if (y > 280) {
+          pdf.addPage();
+          y = 20;
+        }
+      });
+
+      pdf.save(`${exam.title.replace(/\s+/g, '_')}_Summary.pdf`);
+      showToast('Exported A4 summary PDF report.', 'success');
+    }
+
+    /**
+     * STRING ESCAPING UTILITIES
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    /**
+     * EVENT LISTENERS & INITIALIZATION
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme(state.theme);
+
+      // Theme buttons
+      document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-theme-btn')));
+      });
+
+      // Toast close
+      document.getElementById('toastCloseBtn')?.addEventListener('click', () => {
+        document.getElementById('toastBanner')?.classList.add('hidden');
+      });
+
+      // Sync badge
+      document.getElementById('syncBadgeBtn')?.addEventListener('click', async () => {
+        saveState(false);
+        await syncStateToCloud(true);
+        showToast('Workspace database synced.', 'success');
+      });
+
+      // Auth Gate Mode Tabs
+      document.getElementById('gateTabRegisterBtn')?.addEventListener('click', () => {
+        setGateMode('register');
+      });
+
+      document.getElementById('gateTabSignInBtn')?.addEventListener('click', () => {
+        setGateMode('signin');
+      });
+
+      // Registration Step 1: Username & Password -> NEXT to 7-Row Grid
+      document.getElementById('gateRegisterStep1')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        hideGateAlert();
+
+        const username = String(document.getElementById('gateRegUsername')?.value ?? '').trim();
+        const password = String(document.getElementById('gateRegPassword')?.value ?? '').trim();
+
+        if (!username || !password) {
+          showGateAlert('Please enter both a teacher username and password before continuing.', 'error');
+          return;
+        }
+
+        const exists = state.teachers.some(
+          (t) => String(t?.username ?? '').trim().toLowerCase() === username.toLowerCase()
+        );
+        if (exists) {
+          showGateAlert('That teacher username is already registered. Choose another or Sign In.', 'error');
+          return;
+        }
+
+        state.pendingRegistration = { username, password };
+        buildGateSevenRowGrid();
+        setGateMode('register');
+      });
+
+      // Registration Step 2: Back to Step 1
+      document.getElementById('gateBackToStep1Btn')?.addEventListener('click', () => {
+        state.pendingRegistration = null;
+        setGateMode('register');
+      });
+
+      // Registration Step 2: Save 7-Row Assigned Grades & Sections & Enter Workspace
+      document.getElementById('gateSaveAndEnterBtn')?.addEventListener('click', async () => {
+        hideGateAlert();
+        if (!state.pendingRegistration) {
+          setGateMode('register');
+          return;
+        }
+
+        const newSectionIds = [];
+        for (let i = 0; i < 7; i++) {
+          const gradeVal = String(document.querySelector(`[data-gate-grade="${i}"]`)?.value ?? '').trim();
+          const secVal = String(document.querySelector(`[data-gate-section="${i}"]`)?.value ?? '').trim();
+          if (gradeVal || secVal) {
+            if (!gradeVal || !secVal) {
+              showGateAlert(`Row ${i + 1}: Please provide both Grade Level and Section Name.`, 'error');
+              return;
+            }
+            const existingSec = state.sections.find(
+              (s) => s.grade.toLowerCase() === gradeVal.toLowerCase() && s.name.toLowerCase() === secVal.toLowerCase()
+            );
+            if (existingSec) {
+              newSectionIds.push(existingSec.id);
+            } else {
+              const secId = uid('sec');
+              state.sections.push({ id: secId, grade: gradeVal, name: secVal });
+              newSectionIds.push(secId);
+            }
+          }
+        }
+
+        if (newSectionIds.length === 0) {
+          showGateAlert('Please assign at least one Grade Level and Section in the 7-row grid.', 'error');
+          return;
+        }
+
+        const { username, password } = state.pendingRegistration;
+        state.teachers.push({
+          username,
+          password,
+          sectionIds: newSectionIds
+        });
+        state.currentTeacher = { username };
+        state.authenticated = true;
+        state.pendingRegistration = null;
+        state.activeSectionId = newSectionIds[0];
+
+        document.getElementById('gateRegUsername').value = '';
+        document.getElementById('gateRegPassword').value = '';
+
+        saveState();
+        await syncStateToCloud(true);
+        syncGateAndShellVisibility();
+        showToast(`Welcome, ${username}! Teacher account saved and synced.`, 'success');
+      });
+
+      // Sign-In Form Submission
+      document.getElementById('gateSignInForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideGateAlert();
+
+        const usernameInput = document.getElementById('gateLoginUsername');
+        const passwordInput = document.getElementById('gateLoginPassword');
+        const submitBtn = document.getElementById('gateSignInSubmitBtn');
+
+        const username = String(usernameInput?.value ?? '').trim();
+        const password = String(passwordInput?.value ?? '').trim();
+
+        if (!username || !password) {
+          showGateAlert('Please enter both your teacher username and password.', 'error');
+          return;
+        }
+
+        // Reload latest local state in case another tab updated accounts
+        loadState();
+
+        const findMatchingTeacher = () =>
+          state.teachers.find(
+            (t) =>
+              String(t?.username ?? '').trim().toLowerCase() === username.toLowerCase() &&
+              String(t?.password ?? '').trim() === password
+          );
+
+        let match = findMatchingTeacher();
+
+        // If not found locally, attempt to fetch from Google Apps Script cloud backup
+        if (!match && APPS_SCRIPT_DB_URL && !cloudSyncDisabled) {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Signing In...';
+          }
+          try {
+            const url = `${APPS_SCRIPT_DB_URL}?action=getFullState&username=${encodeURIComponent(username)}`;
+            const res = await fetch(url);
+            const text = await res.text();
+            const data = text ? JSON.parse(text) : null;
+            if (data && data.ok !== false && data.state && Array.isArray(data.state.teachers)) {
+              data.state.teachers.forEach((rt) => {
+                if (!rt || !rt.username) return;
+                const idx = state.teachers.findIndex(
+                  (lt) => String(lt.username).trim().toLowerCase() === String(rt.username).trim().toLowerCase()
+                );
+                if (idx >= 0) {
+                  state.teachers[idx] = rt;
+                } else {
+                  state.teachers.push(rt);
+                }
+              });
+              if (Array.isArray(data.state.sections)) {
+                data.state.sections.forEach((rs) => {
+                  if (rs && rs.id && !state.sections.some((ls) => ls.id === rs.id)) {
+                    state.sections.push(rs);
+                  }
+                });
+              }
+              match = findMatchingTeacher();
+            }
+          } catch (_err) {
+            // Fall through to local error check
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Sign In';
+            }
+          }
+        }
+
+        if (!match) {
+          if (state.teachers.length === 0) {
+            showGateAlert('No teacher account found on this device yet. Please register a new teacher account first.', 'error');
+          } else {
+            showGateAlert('Invalid teacher username or password.', 'error');
+          }
+          return;
+        }
+
+        const validSectionIds = Array.isArray(match.sectionIds)
+          ? match.sectionIds.filter((sid) => state.sections.some((sec) => sec.id === sid))
+          : [];
+        if (validSectionIds.length === 0 && state.sections.length > 0) {
+          match.sectionIds = state.sections.map((s) => s.id);
+        }
+
+        state.currentTeacher = { username: match.username };
+        state.authenticated = true;
+        if (!state.activeSectionId && Array.isArray(match.sectionIds) && match.sectionIds.length > 0) {
+          state.activeSectionId = match.sectionIds[0];
+        }
+
+        saveState();
+        syncGateAndShellVisibility();
+        showToast(`Signed in as ${match.username}.`, 'success');
+      });
+
+      // Sign-In password eye visibility toggle
+      document.getElementById('toggleLoginPasswordBtn')?.addEventListener('click', () => {
+        const pwdInput = document.getElementById('gateLoginPassword');
+        const eyeOpen = document.getElementById('loginEyeOpenIcon');
+        const eyeClosed = document.getElementById('loginEyeClosedIcon');
+        const toggleBtn = document.getElementById('toggleLoginPasswordBtn');
+        if (!pwdInput) return;
+
+        const isHidden = pwdInput.type === 'password';
+        pwdInput.type = isHidden ? 'text' : 'password';
+        if (eyeOpen) eyeOpen.classList.toggle('hidden', isHidden);
+        if (eyeClosed) eyeClosed.classList.toggle('hidden', !isHidden);
+        if (toggleBtn) toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+
+      // Drawer & Navigation
+      document.getElementById('menuToggleBtn')?.addEventListener('click', openDrawer);
+      document.getElementById('drawerBackdrop')?.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeDrawer();
+      });
+      window.addEventListener('resize', () => {
+        if (window.matchMedia('(min-width: 1024px)').matches) {
+          document.body.classList.remove('overflow-hidden');
+          document.getElementById('drawerBackdrop')?.classList.add('hidden');
+          document.getElementById('mainWorkspaceArea')?.removeAttribute('inert');
+        }
+      });
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.getAttribute('data-nav')));
+      });
+
+      // Sign out & Account modal
+      document.getElementById('signOutBtn')?.addEventListener('click', () => {
+        state.authenticated = false;
+        saveState();
+        syncGateAndShellVisibility();
+      });
+
+      const openAccountModal = () => {
+        const modal = document.getElementById('accountModal');
+        const box = document.getElementById('activeProfileSummaryBox');
+        if (box) {
+          box.innerHTML = `
+            <div><span class="font-semibold">Teacher Username:</span> ${escapeHtml(state.currentTeacher?.username || 'Educator')}</div>
+            <div><span class="font-semibold">Assigned Sections:</span> ${state.sections.length}</div>
+          `;
+        }
+        modal?.classList.remove('hidden');
+        modal?.classList.add('flex');
+      };
+
+      document.getElementById('openAccountModalBtn')?.addEventListener('click', openAccountModal);
+      document.getElementById('sidebarAccountBtn')?.addEventListener('click', openAccountModal);
+      document.getElementById('closeAccountModalBtn')?.addEventListener('click', () => {
+        const modal = document.getElementById('accountModal');
+        modal?.classList.add('hidden');
+        modal?.classList.remove('flex');
+      });
+
+      document.getElementById('modalAddSectionForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const grade = (document.getElementById('modalSectionGrade')?.value || '').trim();
+        const name = (document.getElementById('modalSectionName')?.value || '').trim();
+        if (!grade || !name) return;
+        const secId = uid('sec');
+        state.sections.push({ id: secId, grade, name });
+        const teacher = state.teachers.find((t) => t.username === state.currentTeacher?.username);
+        if (teacher) {
+          teacher.sectionIds = Array.isArray(teacher.sectionIds) ? [...teacher.sectionIds, secId] : [secId];
+        }
+        state.activeSectionId = secId;
+        document.getElementById('modalSectionGrade').value = '';
+        document.getElementById('modalSectionName').value = '';
+        saveState();
+        renderActiveViewContent();
+        showToast(`Added section ${grade} — ${name}.`, 'success');
+      });
+
+      // Global selectors
+      document.getElementById('globalExamSelect')?.addEventListener('change', (e) => {
+        state.activeExamId = e.target.value || null;
+        saveState();
+        renderActiveViewContent();
+      });
+
+      document.getElementById('globalSectionSelect')?.addEventListener('change', (e) => {
+        state.activeSectionId = e.target.value || null;
+        state.sheetPage = 0;
+        saveState();
+        renderActiveViewContent();
+      });
+
+      // Dashboard search & detail modal
+      document.getElementById('dashboardSearchInput')?.addEventListener('input', renderDashboard);
+      document.getElementById('closeDetailModalBtn')?.addEventListener('click', () => {
+        const modal = document.getElementById('studentDetailModal');
+        modal?.classList.add('hidden');
+        modal?.classList.remove('flex');
+      });
+
+      // Saved exam deletion confirmation
+      document.getElementById('cancelDeleteExamBtn')?.addEventListener('click', closeDeleteExamModal);
+      document.getElementById('confirmDeleteExamBtn')?.addEventListener('click', () => {
+        if (!pendingDeleteExamId) return;
+        const examId = pendingDeleteExamId;
+        closeDeleteExamModal();
+        deleteExam(examId);
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && pendingDeleteExamId) {
+          closeDeleteExamModal();
+        }
+      });
+
+      // Classes & Students forms
+      document.getElementById('createSectionForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const grade = (document.getElementById('newSectionGrade')?.value || '').trim();
+        const name = (document.getElementById('newSectionName')?.value || '').trim();
+        if (!grade || !name) return;
+        const secId = uid('sec');
+        state.sections.push({ id: secId, grade, name });
+        const teacher = state.teachers.find((t) => t.username === state.currentTeacher?.username);
+        if (teacher) {
+          teacher.sectionIds = Array.isArray(teacher.sectionIds) ? [...teacher.sectionIds, secId] : [secId];
+        }
+        state.activeSectionId = secId;
+        document.getElementById('newSectionGrade').value = '';
+        document.getElementById('newSectionName').value = '';
+        saveState();
+        renderActiveViewContent();
+        showToast(`Created section ${grade} — ${name}.`, 'success');
+      });
+
+      document.getElementById('addStudentForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const section = getActiveSection();
+        if (!section) {
+          showToast('Create or select an active section first.', 'error');
+          return;
+        }
+        const studentCode = (document.getElementById('newStudentId')?.value || '').trim();
+        const name = (document.getElementById('newStudentName')?.value || '').trim();
+        const gender = normalizeGenderValue(document.getElementById('newStudentGender')?.value || '');
+        if (!studentCode || !name || !gender) {
+          showToast('Student ID, Name, and Gender (Male/Female) are required.', 'error');
+          return;
+        }
+        state.students.push({ id: uid('stu'), studentCode, name, gender, sectionId: section.id });
+        document.getElementById('newStudentId').value = '';
+        document.getElementById('newStudentName').value = '';
+        document.getElementById('newStudentGender').value = '';
+        persistRosterChange();
+        renderActiveViewContent();
+        showToast(`Added ${name} (${studentCode}) to ${section.name}.`, 'success');
+      });
+
+      document.getElementById('addGridRowBtn')?.addEventListener('click', () => {
+        state.spreadsheetRows.push({ code: '', name: '', gender: '' });
+        renderSpreadsheetGrid();
+      });
+
+      document.getElementById('rosterFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            if (typeof XLSX === 'undefined') {
+              showToast('Spreadsheet parser unavailable.', 'error');
+              return;
+            }
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            let rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' })
+              .map((r) => r.map((c) => String(c ?? '').trim()))
+              .filter((r) => r.some((c) => c !== ''));
+
+            if (rows.length > 0 && isLikelyHeaderRow(rows[0])) {
+              rows = rows.slice(1);
+            }
+
+            state.spreadsheetRows = rows.map((cols) => {
+              let detectedGender = '';
+              let genderColIndex = -1;
+              for (let c = cols.length - 1; c >= 0; c--) {
+                const parsed = normalizeGenderValue(cols[c]);
+                if (parsed) {
+                  detectedGender = parsed;
+                  genderColIndex = c;
+                  break;
+                }
+              }
+              const nonGender = cols.filter((_, idx) => idx !== genderColIndex);
+              return {
+                code: nonGender[0] || '',
+                name: nonGender[1] || '',
+                gender: detectedGender
+              };
+            });
+
+            while (state.spreadsheetRows.length < 5) {
+              state.spreadsheetRows.push({ code: '', name: '', gender: '' });
+            }
+            renderSpreadsheetGrid();
+            showToast(`Loaded ${rows.length} row(s) from ${file.name}.`, 'success');
+          } catch (err) {
+            showToast('Unable to parse uploaded spreadsheet file.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+
+      // Answer sheets controls
+      document.getElementById('sheetTemplateModeSelect')?.addEventListener('change', () => {
+        state.sheetPage = 0;
+        renderAnswerSheetsCanvas();
+      });
+      document.getElementById('prevSheetPageBtn')?.addEventListener('click', () => {
+        state.sheetPage = Math.max(0, state.sheetPage - 1);
+        renderAnswerSheetsCanvas();
+      });
+      document.getElementById('nextSheetPageBtn')?.addEventListener('click', () => {
+        state.sheetPage += 1;
+        renderAnswerSheetsCanvas();
+      });
+      document.getElementById('exportSheetPngBtn')?.addEventListener('click', exportSheetPng);
+      document.getElementById('exportSheetPdfBtn')?.addEventListener('click', exportSheetPdf);
+
+      // Exam creation & key clearing
+      document.getElementById('createExamForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = (document.getElementById('newExamTitle')?.value || '').trim();
+        const subject = (document.getElementById('newExamSubject')?.value || '').trim();
+        const itemCount = Number(document.getElementById('newExamItems')?.value || 20);
+        if (!title) return;
+
+        const allowedCounts = [20, 25, 30, 40, 50, 60];
+        const validatedCount = allowedCounts.includes(itemCount) ? itemCount : 20;
+        const answerKey = {};
+        for (let i = 1; i <= validatedCount; i++) answerKey[i] = 'A';
+
+        const newExam = { id: uid('exm'), title, subject, itemCount: validatedCount, answerKey };
+        state.exams.push(newExam);
+        state.activeExamId = newExam.id;
+        document.getElementById('newExamTitle').value = '';
+        document.getElementById('newExamSubject').value = '';
+        saveState();
+        renderActiveViewContent();
+        showToast(`Created exam "${title}" (${validatedCount} items).`, 'success');
+      });
+
+      document.getElementById('clearAnswerKeyBtn')?.addEventListener('click', () => {
+        const exam = getActiveExam();
+        if (!exam) return;
+        exam.answerKey = {};
+        saveState();
+        renderExamsView();
+        showToast('Cleared all answer keys for the active exam.', 'info');
+      });
+
+      // Scanner controls
+      document.getElementById('autoDetectBtn')?.addEventListener('click', detectBubblesFromLoadedSource);
+
+      document.getElementById('startCameraBtn')?.addEventListener('click', async () => {
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const video = document.getElementById('scannerVideo');
+          video.srcObject = cameraStream;
+          video.classList.remove('hidden');
+          document.getElementById('scannerSheetCanvas')?.classList.add('hidden');
+          document.getElementById('scannerPreviewImg')?.classList.add('hidden');
+          document.getElementById('scannerPlaceholder')?.classList.add('hidden');
+          document.getElementById('captureFrameBtn').disabled = false;
+          document.getElementById('stopCameraBtn').disabled = false;
+        } catch (err) {
+          showToast('Camera unavailable. Upload a scanned sheet image instead.', 'info');
+        }
+      });
+
+      document.getElementById('captureFrameBtn')?.addEventListener('click', () => {
+        const video = document.getElementById('scannerVideo');
+        const sheetCanvas = document.getElementById('scannerSheetCanvas');
+        if (!video || !sheetCanvas || !video.videoWidth) {
+          showToast('Camera feed is not ready yet.', 'error');
+          return;
+        }
+        sheetCanvas.width = 620;
+        sheetCanvas.height = 877;
+        sheetCanvas.getContext('2d').drawImage(video, 0, 0, sheetCanvas.width, sheetCanvas.height);
+        video.classList.add('hidden');
+        document.getElementById('scannerPreviewImg')?.classList.add('hidden');
+        document.getElementById('scannerPlaceholder')?.classList.add('hidden');
+        sheetCanvas.classList.remove('hidden');
+        detectBubblesFromLoadedSource();
+      });
+
+      document.getElementById('stopCameraBtn')?.addEventListener('click', () => {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((t) => t.stop());
+          cameraStream = null;
+        }
+        document.getElementById('scannerVideo')?.classList.add('hidden');
+        document.getElementById('scannerPlaceholder')?.classList.remove('hidden');
+        document.getElementById('captureFrameBtn').disabled = true;
+        document.getElementById('stopCameraBtn').disabled = true;
+      });
+
+      document.getElementById('scannerFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = document.getElementById('scannerPreviewImg');
+          img.onload = () => detectBubblesFromLoadedSource();
+          img.src = ev.target.result;
+          img.classList.remove('hidden');
+          document.getElementById('scannerVideo')?.classList.add('hidden');
+          document.getElementById('scannerSheetCanvas')?.classList.add('hidden');
+          document.getElementById('scannerPlaceholder')?.classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('saveScanResultBtn')?.addEventListener('click', () => {
+        const exam = getActiveExam();
+        const section = getActiveSection();
+        const stuId = document.getElementById('scannerStudentSelect')?.value;
+        if (!exam || !section || !stuId) {
+          showToast('Select an active exam, section, and student before saving.', 'error');
+          return;
+        }
+        const key = `${exam.id}::${section.id}::${stuId}`;
+        state.submissions[key] = {
+          answers: { ...state.scannerAnswers },
+          updatedAt: new Date().toISOString()
+        };
+        saveState();
+        renderActiveViewContent();
+        showToast('Saved scanned student responses and updated analytics.', 'success');
+      });
+
+      // Reports buttons
+      document.getElementById('exportScoresCsvBtn')?.addEventListener('click', exportScoresCsv);
+      document.getElementById('exportItemsCsvBtn')?.addEventListener('click', exportItemsCsv);
+      document.getElementById('exportReportPdfBtn')?.addEventListener('click', exportSummaryPdf);
+
+      syncGateAndShellVisibility();
+      hydrateFromAppsScript();
+    });
+  </script>
+</body>
+</html>
